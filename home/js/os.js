@@ -1,9 +1,26 @@
-// luvr OS: the desktop on Pearl's laptop (and phone).
+// meow OS: the desktop on Pearl's laptop (and phone).
 // macOS-shaped glass windows + dock + widgets, Windows 98 behaviour (beveled buttons,
 // coloured active title bar, start menu with a vertical band), PurrSona's drifting wash.
 import { state, onChange, mood, outsideTemp, boardDriving, OUTSIDE, TIME_LABEL } from './state.js';
 import { command, getLog, onLog, note, BROKER_WS, BROKER_TCP, BASE } from './link.js';
 import { drawPearlPortrait } from './pearl.js';
+
+const A = (folder, p1, p2, sq, name = folder) => ({
+  p1: `assets/themes/${folder}/${p1}`, p2: `assets/themes/${folder}/${p2}`, sq: `assets/themes/${folder}/${sq}`,
+  top: `assets/themes/${folder}/top.png`, bottom: `assets/themes/${folder}/bottom.png`,
+  vinyl: `assets/themes/${folder}/${name}_vinyl.png`, home: `assets/themes/${folder}/${name}_home.png`,
+});
+const ASSETS = {
+  purrsona: A('sage', 'p1.jpg', 'p2.jpg', 'sq.jpg'),
+  lavender: A('lavender', 'p1.jpeg', 'p2.jpeg', 'sq.jpeg'),
+  rose: A('rose', 'p1.jpg', 'p2.jpg', 'sq.jpg'),
+  blush: A('blush', 'p1.jpg', 'p2.jpg', 'sq.jpg'),
+  pearl: A('pearl', 'p1.jpg', 'p2.jpg', 'sq.jpeg'),
+  sky: A('sky', 'p1.jpg', 'p2.jpeg', 'sq.jpg'),
+  sage: A('sage', 'p1.jpg', 'p2.jpg', 'sq.jpg'),
+  night: A('void', 'p1.jpg', 'p2.jpg', 'sq.jpg'),
+};
+export const themeAssets = (id) => ASSETS[id] ?? ASSETS.purrsona;
 
 export const THEMES = {
   purrsona: { name: 'PurrSona', wash: ['#bfe3d6', '#a9d4e8', '#c3e5c0', '#b0d8e0', '#c8e6d2'], blobs: ['#8fd0c4', '#a3cfe6'], accent: ['#5fb7a4', '#86c3e3'] },
@@ -23,20 +40,22 @@ const APPS = {
   mqtt: { title: 'MQTT log', icon: '📡', grad: ['#e2d8ff', '#b7a4ef'], w: 600, h: 430 },
   esp32: { title: 'ESP32', icon: '🔌', grad: ['#ffecc4', '#f4c978'], w: 640, h: 520 },
   about: { title: 'About', icon: '♡', grad: ['#ffe3ec', '#ffbfd2'], w: 560, h: 520 },
+  ocean: { title: 'Ocean', icon: '🌊', grad: ['#d6f1fb', '#8fc3ee'], w: 440, h: 540 },
 };
+const APP_ORDER = ['home', 'ocean', 'cam', 'themes', 'mqtt', 'esp32', 'about'];
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function createOS({ root, api }) {
-  let theme = localStorage.getItem('luvr-os-theme') || 'purrsona';
-  let avatar = localStorage.getItem('luvr-os-avatar') || null;
+  let theme = localStorage.getItem('meow-os-theme') || 'purrsona';
+  let avatar = localStorage.getItem('meow-os-avatar') || null;
   const pearlPic = drawPearlPortrait(document.createElement('canvas'), '#f3eef6').toDataURL();
   let snapshot = null, snapshotAt = null;
   let isOpen = false;
   const wins = new Map(); // id -> { el, minimized }
   let z = 10;
-  let noteText = localStorage.getItem('luvr-os-note') ?? 'feed Pearl ♡\nask sir about the viva\nwater the blossom tree';
+  let noteText = localStorage.getItem('meow-os-note') ?? 'feed Pearl ♡\nask sir about the viva\nwater the blossom tree';
 
   root.innerHTML = `
     <div class="os-screen">
@@ -51,6 +70,7 @@ export function createOS({ root, api }) {
         <span class="mb-item mb-batt" title="battery">▮▮▮▯</span>
         <span class="mb-item" data-bind="clock"></span>
       </div>
+      <img class="decor d-top" alt="" data-bind="decorTop"><img class="decor d-bottom" alt="" data-bind="decorBottom">
       <div class="desktop">
         <div class="widgets">
           <section class="wg wg-clock">
@@ -99,6 +119,11 @@ export function createOS({ root, api }) {
               </div>
             </div>
           </section>
+          <section class="wg-polaroids" data-act="open" data-app="themes">
+            <figure class="pol p1"><img alt="" data-bind="photo1"></figure>
+            <figure class="pol p2"><img alt="" data-bind="photo2"></figure>
+            <span class="spark s1">✦</span><span class="spark s2">✦</span><span class="spark s3">✦</span>
+          </section>
           <section class="wg wg-note">
             <div class="pin"></div>
             <textarea spellcheck="false" aria-label="sticky note" data-bind="note"></textarea>
@@ -107,21 +132,21 @@ export function createOS({ root, api }) {
         <div class="win-layer"></div>
       </div>
       <div class="startmenu hidden">
-        <div class="sm-band"><span>luvr<b>OS</b></span></div>
+        <div class="sm-band"><span>meow<b>OS</b></span></div>
         <div class="sm-body">
-          <div class="sm-user"><img alt="" data-bind="avatarSmall"><div><b>Pearl</b><small>ruler of the house</small></div></div>
-          ${Object.entries(APPS).map(([id, a]) => `<button class="sm-item" data-act="open" data-app="${id}"><span class="sm-ic" style="--g1:${a.grad[0]};--g2:${a.grad[1]}">${a.icon}</span>${a.title}</button>`).join('')}
+          <div class="sm-user"><img alt="" data-bind="avatarSmall"><div><b>Pearl</b><small>developer · Zürich</small></div></div>
+          ${APP_ORDER.map((id) => { const a = APPS[id]; return `<button class="sm-item" data-act="open" data-app="${id}"><span class="sm-ic vinyl-ic"><img alt="" data-bind="vinyl"><b>${a.icon}</b></span>${a.title}</button>`; }).join('')}
           <div class="sm-sep"></div>
           <button class="sm-item" data-act="close-os"><span class="sm-ic" style="--g1:#fff;--g2:#e9e4f3">⏻</span>back to the house</button>
         </div>
       </div>
       <div class="dock-wrap">
         <div class="dock">
-          <button class="dk" data-act="start" data-label="start"><span class="dk-ic dk-start">✿</span></button>
+          <button class="dk" data-act="start" data-label="start"><span class="dk-ic dk-start"><img alt="start" data-bind="homeIcon"></span></button>
           <span class="dk-sep"></span>
-          ${Object.entries(APPS).map(([id, a]) => `<button class="dk" data-act="open" data-app="${id}" data-label="${a.title}"><span class="dk-ic" style="--g1:${a.grad[0]};--g2:${a.grad[1]}">${a.icon}</span><i class="dk-dot"></i></button>`).join('')}
+          ${APP_ORDER.map((id) => { const a = APPS[id]; return `<button class="dk" data-act="open" data-app="${id}" data-label="${a.title}"><span class="dk-ic dk-vinyl"><img alt="" data-bind="vinyl"><b>${a.icon}</b></span><i class="dk-dot"></i></button>`; }).join('')}
           <span class="dk-sep"></span>
-          <button class="dk" data-act="close-os" data-label="back to the house"><span class="dk-ic" style="--g1:#fff7f0;--g2:#f3dcc8">🐹</span></button>
+          <button class="dk" data-act="close-os" data-label="back home"><span class="dk-ic" style="--g1:#fff7f0;--g2:#f3dcc8">🏡</span></button>
         </div>
       </div>
     </div>`;
@@ -131,9 +156,10 @@ export function createOS({ root, api }) {
   const startMenu = $('.startmenu', root);
   const dock = $('.dock', root);
   $('[data-bind="note"]', root).value = noteText;
-  $('[data-bind="note"]', root).addEventListener('input', (e) => { noteText = e.target.value; localStorage.setItem('luvr-os-note', noteText); });
+  $('[data-bind="note"]', root).addEventListener('input', (e) => { noteText = e.target.value; localStorage.setItem('meow-os-note', noteText); });
 
   // ---------------------------------------------------------------- theme
+  let refresh = null;
   function applyTheme(id) {
     theme = THEMES[id] ? id : 'purrsona';
     const t = THEMES[theme];
@@ -142,9 +168,10 @@ export function createOS({ root, api }) {
     s.setProperty('--b1', t.blobs[0]); s.setProperty('--b2', t.blobs[1]);
     s.setProperty('--accent', t.accent[0]); s.setProperty('--accent2', t.accent[1]);
     screen.classList.toggle('dark', !!t.dark);
-    localStorage.setItem('luvr-os-theme', theme);
+    localStorage.setItem('meow-os-theme', theme);
     root.querySelectorAll('.theme-card').forEach((c) => c.classList.toggle('on', c.dataset.theme === theme));
-    api.onTheme?.();
+    api.onTheme?.(themeAssets(theme));
+    refresh?.();
   }
   applyTheme(theme);
 
@@ -190,8 +217,9 @@ export function createOS({ root, api }) {
       case 'copy': copyFile(el.dataset.file, el); break;
       case 'tab': showTab(el); break;
       case 'log-clear': { const l = $('.log-list', root); if (l) l.innerHTML = ''; break; }
-      case 'avatar-reset': avatar = null; localStorage.removeItem('luvr-os-avatar'); refresh(); break;
+      case 'avatar-reset': avatar = null; localStorage.removeItem('meow-os-avatar'); refresh(); break;
       case 'target': command('target', state.target + Number(el.dataset.d)); break;
+      case 'oc-talk': api.ocean?.talk(); break;
       default: break;
     }
   });
@@ -204,8 +232,20 @@ export function createOS({ root, api }) {
     else if (cmd === 'time') api.setTime(el.value);
     else if (cmd === 'useBoard') { state.useBoardSensor = el.checked; note(`room temperature source: ${el.checked ? 'ESP32 DHT22 when online' : 'simulation'}`); }
     else if (cmd === 'avatar') loadAvatar(el.files?.[0]);
+    else if (cmd === 'ocWake') { api.ocean?.setWake(el.checked); const o = document.getElementById('opt-ocean'); if (o) o.checked = el.checked; }
     api.sfx('ui');
   });
+  root.addEventListener('submit', (e) => {
+    if (e.target.dataset.form !== 'ocean') return;
+    e.preventDefault();
+    const inp = e.target.querySelector('.oc-in');
+    const txt = inp.value; inp.value = '';
+    api.ocean?.handle(txt);
+  });
+  const chatLog = [{ from: 'ocean', text: 'hi, I\'m Ocean ♡ ask me to change anything in the house.' }];
+  function renderChat() {
+    setAll('ocChat', (el) => { el.innerHTML = chatLog.map((m) => `<div class="msg ${m.from}">${esc(m.text)}</div>`).join(''); el.scrollTop = el.scrollHeight; });
+  }
   root.addEventListener('input', (e) => {
     if (e.target.dataset.cmd === 'target') { const v = $('[data-bind="targetVal"]', root); if (v) v.textContent = Number(e.target.value).toFixed(1) + '°'; }
   });
@@ -216,7 +256,7 @@ export function createOS({ root, api }) {
     const r = new FileReader();
     r.onload = () => {
       avatar = r.result;
-      try { localStorage.setItem('luvr-os-avatar', avatar); } catch { /* too big to keep; still used this session */ }
+      try { localStorage.setItem('meow-os-avatar', avatar); } catch { /* too big to keep; still used this session */ }
       refresh();
     };
     r.readAsDataURL(file);
@@ -296,13 +336,24 @@ export function createOS({ root, api }) {
     if (id === 'mqtt') return `<span class="st">${esc(BROKER_WS)}</span><span class="st" data-bind="stCount"></span>`;
     if (id === 'esp32') return `<span class="st">Wokwi · ESP32 DevKitC v4</span><span class="st">${esc(BROKER_TCP)}</span>`;
     if (id === 'cam') return `<span class="st" data-bind="camTime2"></span><span class="st">rendered from the live 3D house</span>`;
-    return `<span class="st">luvr OS 1.0</span><span class="st">♡</span>`;
+    return `<span class="st">meow OS 1.0</span><span class="st">♡</span>`;
   }
 
   // ---------------------------------------------------------------- apps
   function renderApp(id) {
     switch (id) {
       case 'home': return `
+        <div class="ahome">
+          <div class="ah-head"><b>meow home</b><span data-bind="ahSummary"></span></div>
+          <div class="ah-tiles">
+            <button class="ah-tile" data-act="toggle" data-dev="lamp"><span class="ah-ic">💡</span><b>Lamps</b><small data-bind="ahLamp"></small></button>
+            <button class="ah-tile" data-act="toggle" data-dev="fairy"><span class="ah-ic">✨</span><b>Fairy lights</b><small data-bind="ahFairy"></small></button>
+            <button class="ah-tile" data-act="toggle" data-dev="heat"><span class="ah-ic">🔥</span><b>Heater</b><small data-bind="ahHeat"></small></button>
+            <button class="ah-tile" data-act="toggle" data-dev="cool"><span class="ah-ic">❄️</span><b>AC</b><small data-bind="ahCool"></small></button>
+            <button class="ah-tile" data-act="feed"><span class="ah-ic">🐱</span><b>Feeder</b><small data-bind="ahFeed"></small></button>
+            <button class="ah-tile" data-act="play"><span class="ah-ic">💿</span><b>Record</b><small data-bind="ahMusic"></small></button>
+          </div>
+        </div>
         <div class="cols">
           <div>
             <fieldset class="grp"><legend>Lights</legend>
@@ -329,7 +380,7 @@ export function createOS({ root, api }) {
             <fieldset class="grp"><legend>Time of day</legend>
               <div class="radios col2">${Object.keys(TIME_LABEL).map((t) => `<label class="r98"><input type="radio" name="time" value="${t}" data-cmd="time"><span>${TIME_LABEL[t]}</span></label>`).join('')}</div>
             </fieldset>
-            <fieldset class="grp"><legend>Pearl's feeder</legend>
+            <fieldset class="grp"><legend>Cat feeder</legend>
               <div class="feed-row"><button class="b98" data-act="feed">🌻 drop food</button><small>servo · GPIO 13</small></div>
               <div class="bar sunken"><div class="bar-fill" data-bind="hunger"></div></div>
               <small data-bind="lastFed"></small>
@@ -354,15 +405,15 @@ export function createOS({ root, api }) {
         <fieldset class="grp"><legend>Theme</legend>
           <div class="theme-grid">${Object.entries(THEMES).map(([id, t]) => `
             <button class="theme-card${id === theme ? ' on' : ''}" data-act="theme" data-theme="${id}">
-              <span class="tc-prev" style="background:linear-gradient(135deg,${t.wash[0]},${t.wash[1]},${t.wash[2]})"><i style="background:linear-gradient(90deg,${t.accent[0]},${t.accent[1]})"></i></span>
+              <span class="tc-prev" style="background:linear-gradient(135deg,${t.wash[0]},${t.wash[1]},${t.wash[2]})"><i style="background:linear-gradient(90deg,${t.accent[0]},${t.accent[1]})"></i><img src="${themeAssets(id).sq}" alt=""><img class="tc-vinyl" src="${themeAssets(id).vinyl}" alt=""></span>
               <span>${t.name}</span></button>`).join('')}
           </div>
         </fieldset>
         <fieldset class="grp"><legend>Profile picture</legend>
           <div class="avatar-row"><img class="avatar lg" alt="" data-bind="avatarBig">
             <div><label class="b98 file">choose image…<input type="file" accept="image/*" data-cmd="avatar"></label>
-            <button class="b98" data-act="avatar-reset">use Pearl</button>
-            <p class="hint">GIFs keep animating. The picture stays in this browser only.</p></div>
+            <button class="b98" data-act="avatar-reset">use the theme's</button>
+            <p class="hint">Each theme brings its own picture. Choose your own (GIFs keep animating) to use it in every theme. It stays in this browser only.</p></div>
           </div>
         </fieldset>`;
       case 'mqtt': return `
@@ -397,9 +448,9 @@ export function createOS({ root, api }) {
         </div>`;
       case 'about': return `
         <div class="about">
-          <div class="about-head"><img class="avatar" alt="" data-bind="avatarSmall2"><div><h2>luvr home</h2><p>a cozy smart house, ruled by a hamster · IoT semester project · the first piece of luvr.io</p></div></div>
+          <div class="about-head"><img class="avatar" alt="" data-bind="avatarSmall2"><div><h2>meow home</h2><p>a cozy smart house, ruled by a hamster · IoT semester project · the first piece of luvr.io</p></div></div>
           <div class="arch">
-            <div class="node">🎮<b>browser game</b><small>three.js house + luvr OS<br>mqtt.js over WebSocket</small></div>
+            <div class="node">🎮<b>browser game</b><small>three.js house + meow OS<br>mqtt.js over WebSocket</small></div>
             <div class="wire">⇄<small>wss :8884</small></div>
             <div class="node">☁️<b>HiveMQ</b><small>public MQTT broker</small></div>
             <div class="wire">⇄<small>tcp :1883</small></div>
@@ -419,6 +470,19 @@ export function createOS({ root, api }) {
           <fieldset class="grp"><legend>Next</legend>
             <p>Camera app (CV course: pet detection with COCO-SSD), Ocean the voice assistant and the meow translator (DL course), more rooms, and hosting at home.luvr.io.</p>
           </fieldset>
+        </div>`;
+      case 'ocean': return `
+        <div class="ocean">
+          <div class="orb" data-bind="orb"><i></i><i></i><i></i></div>
+          <div class="oc-status" data-bind="ocStatus">say "hey Ocean", or type below</div>
+          <div class="oc-chat sunken" data-bind="ocChat"></div>
+          <form class="oc-form" data-form="ocean">
+            <input class="oc-in" placeholder="turn on the lights…" aria-label="message Ocean">
+            <button class="b98" type="submit">send</button>
+            <button class="b98 mic" type="button" data-act="oc-talk" title="talk">🎙</button>
+          </form>
+          <label class="c98"><input type="checkbox" data-cmd="ocWake"><span>always listen for "hey Ocean"</span></label>
+          <p class="hint">Try: "lights off", "make it warmer", "set it to 23", "feed the cat", "play music", "make it winter", "what's the temperature?". Ocean runs on simple rules for now; a trained model can replace them later (<code>meow.ocean.setBrain</code>).</p>
         </div>`;
       default: return '';
     }
@@ -458,6 +522,7 @@ export function createOS({ root, api }) {
       render();
     }
     if (id === 'cam' && !snapshot) takeSnap('living');
+    if (id === 'ocean') { renderChat(); const w = el.querySelector('[data-cmd="ocWake"]'); if (w) w.checked = !!api.ocean?.wakeOn; }
   }
   function appendLog(list, e, hideReadings) {
     if (hideReadings && /state\/(temp|humidity)$/.test(e.topic)) return;
@@ -487,7 +552,7 @@ export function createOS({ root, api }) {
   // ---------------------------------------------------------------- live values
   function setAll(bind, fn) { root.querySelectorAll(`[data-bind="${bind}"]`).forEach(fn); }
   function text(bind, v) { setAll(bind, (el) => { if (el.textContent !== v) el.textContent = v; }); }
-  function refresh() {
+  refresh = function refresh() {
     const now = new Date();
     text('clock', now.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + '  ' + now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
     text('bigTime', now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M/i, ''));
@@ -520,6 +585,17 @@ export function createOS({ root, api }) {
     root.querySelectorAll('input[data-cmd="time"]').forEach((i) => (i.checked = i.value === state.time));
     root.querySelectorAll('input[data-cmd="target"]').forEach((i) => { if (document.activeElement !== i) i.value = state.target; });
     text('targetVal', state.target.toFixed(1) + '°');
+    root.querySelectorAll('.ah-tile').forEach((b) => {
+      const d = b.dataset.dev, act = b.dataset.act;
+      const on = act === 'feed' ? state.hunger > 40 : act === 'play' ? state.radio : d === 'lamp' ? state.lamp : d === 'fairy' ? state.fairy : d === 'heat' ? state.mode === 'heat' || state.heating : state.mode === 'cool' || state.cooling;
+      b.classList.toggle('on', on);
+    });
+    text('ahLamp', state.lamp ? 'On' : 'Off'); text('ahFairy', state.fairy ? 'On' : 'Off');
+    text('ahHeat', state.heating ? `Heating → ${state.target.toFixed(1)}°` : state.mode === 'heat' ? 'Idle' : 'Off');
+    text('ahCool', state.cooling ? `Cooling → ${state.target.toFixed(1)}°` : state.mode === 'cool' ? 'Idle' : 'Off');
+    text('ahFeed', state.hunger < 25 ? 'Hungry!' : `${Math.round(state.hunger)}% full`);
+    text('ahMusic', state.radio ? 'Playing' : 'Paused');
+    text('ahSummary', `${state.roomTemp.toFixed(1)}° inside · ${outsideTemp().toFixed(0)}° outside`);
     setAll('ledHeat', (el) => el.classList.toggle('on', state.heating));
     setAll('ledCool', (el) => el.classList.toggle('on', state.cooling));
     // weather
@@ -533,7 +609,10 @@ export function createOS({ root, api }) {
     text('moodLine', m.label);
     setAll('hunger', (el) => { el.style.width = state.hunger.toFixed(0) + '%'; el.classList.toggle('low', state.hunger < 25); });
     text('lastFed', state.lastFed ? `last fed ${ago(state.lastFed)}` : 'not fed yet today');
-    const pic = avatar || pearlPic;
+    const ta = themeAssets(theme);
+    const pic = avatar || ta.sq || pearlPic;
+    for (const [b, src] of [['photo1', ta.p1], ['photo2', ta.p2], ['decorTop', ta.top], ['decorBottom', ta.bottom], ['vinyl', ta.vinyl], ['homeIcon', ta.home]])
+      setAll(b, (el) => { if (!el.src.endsWith(src)) el.src = src; });
     for (const b of ['avatar', 'avatarSmall', 'avatarBig', 'avatarSmall2']) setAll(b, (el) => { if (el.src !== pic) el.src = pic; });
     // music
     text('track', api.trackName());
@@ -602,15 +681,22 @@ export function createOS({ root, api }) {
     x.fillStyle = t.dark ? 'rgba(20,20,40,.5)' : 'rgba(255,255,255,.55)'; x.fillRect(0, 0, c.width, 10);
     const card = (cx, cy, w, h) => { x.fillStyle = t.dark ? 'rgba(40,40,70,.55)' : 'rgba(255,255,255,.5)'; roundRect(x, cx, cy, w, h, 8); x.fill(); };
     card(10, 18, 92, 60); card(10, 84, 92, 52); card(110, 18, 60, 60); card(176, 18, 60, 60);
+    const ph = photoImg(themeAssets(theme).p1);
+    if (ph.complete && ph.naturalWidth) { x.save(); x.translate(206, 112); x.rotate(-0.12); x.fillStyle = '#fff'; x.fillRect(-26, -30, 52, 60); x.drawImage(ph, -22, -26, 44, 44); x.restore(); }
     x.fillStyle = t.dark ? '#eee' : '#3e3a48'; x.font = 'bold 26px Nunito, sans-serif';
     x.fillText(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M/i, ''), 18, 56);
     x.font = 'bold 18px Nunito, sans-serif'; x.fillText(state.roomTemp.toFixed(0) + '°', 124, 56);
     x.fillStyle = t.accent[0]; roundRect(x, 116, 92, 120, 46, 8); x.fill();
-    x.fillStyle = '#fff'; x.font = 'bold 11px Nunito, sans-serif'; x.fillText('luvr OS', 128, 108);
+    x.fillStyle = '#fff'; x.font = 'bold 11px Nunito, sans-serif'; x.fillText('meow OS', 128, 108);
     card(50, c.height - 20, 148, 16);
     for (let i = 0; i < 7; i++) { x.fillStyle = Object.values(APPS)[i % 6].grad[1]; roundRect(x, 58 + i * 19, c.height - 18, 13, 12, 3); x.fill(); }
   }
+  const imgCache = {};
+  function photoImg(src) { if (!imgCache[src]) { imgCache[src] = new Image(); imgCache[src].onload = () => api.onTheme?.(themeAssets(theme)); imgCache[src].src = src; } return imgCache[src]; }
   function roundRect(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
 
-  return { open, close, get isOpen() { return isOpen; }, paintLaptop, openApp };
+  function oceanMessage(m) { chatLog.push(m); if (chatLog.length > 60) chatLog.shift(); renderChat(); setAll('orb', (el) => { el.classList.remove('talk'); void el.offsetWidth; el.classList.add('talk'); }); }
+  function oceanState(st) { text('ocStatus', st.status); setAll('orb', (el) => el.classList.toggle('listening', st.listening)); }
+
+  return { open, close, get isOpen() { return isOpen; }, paintLaptop, openApp, oceanMessage, oceanState };
 }

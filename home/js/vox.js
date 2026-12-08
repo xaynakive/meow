@@ -5,7 +5,7 @@ import { T, tileUV } from './textures.js';
 export const B = {
   AIR: 0, GRASS: 1, DIRT: 2, STONE: 3, SAND: 4, WATER: 5, PLANKS: 6, PLANKS2: 7, PLASTER: 8, ROOF: 9,
   LOG: 10, LEAVES: 11, GLASS: 12, PATH: 13, CEILING: 14, TRIM: 15, HEDGE: 16, BRIDGE: 17, FOUNDATION: 18,
-  RIDGE: 19, TILE: 20,
+  RIDGE: 19, TILE: 20, BRICK: 21, OAK: 22, MARBLE: 23, ROCK: 24, SNOW: 25,
   // plants (cross-shaped, walk-through)
   F_PINK: 40, F_LILAC: 41, F_CREAM: 42, F_BLUE: 43, TUFT: 44, TALL: 45,
 };
@@ -32,6 +32,11 @@ const DEF = {
   [B.FOUNDATION]: { kind: 'solid', all: T.foundation },
   [B.RIDGE]: { kind: 'solid', all: T.roofRidge },
   [B.TILE]: { kind: 'solid', all: T.tile },
+  [B.BRICK]: { kind: 'solid', all: T.brick },
+  [B.OAK]: { kind: 'solid', all: T.oak },
+  [B.MARBLE]: { kind: 'solid', all: T.marble },
+  [B.ROCK]: { kind: 'solid', all: T.rock },
+  [B.SNOW]: { kind: 'solid', top: T.snow, side: T.rock, bottom: T.rock },
   [B.F_PINK]: { kind: 'plant', all: T.flowerPink },
   [B.F_LILAC]: { kind: 'plant', all: T.flowerLilac },
   [B.F_CREAM]: { kind: 'plant', all: T.flowerCream },
@@ -121,23 +126,32 @@ function tileFor(def, fi) {
   return def.side ?? def.all;
 }
 
-/** Meshes the whole grid into opaque / cutout / glass / water / plant geometries. */
-export function meshGrid(grid) {
-  const out = { solid: new Buf(), cutout: new Buf(), glass: new Buf(), water: new Buf(), plant: new Buf() };
+/**
+ * Meshes the grid into opaque / cutout / glass / water / plant geometries, per layer.
+ * `layerOf(x, y, z)` puts blocks into named layers (e.g. 'roof' so it can be hidden indoors);
+ * faces are only culled against neighbours in the same layer, so hiding a layer never leaves holes.
+ * Returns { [layer]: { solid, cutout, glass, water, plant } }.
+ */
+export function meshGrid(grid, layerOf = () => 'base') {
+  const layers = {};
+  const bufsFor = (name) => (layers[name] ??= { solid: new Buf(), cutout: new Buf(), glass: new Buf(), water: new Buf(), plant: new Buf() });
   const occ = (x, y, z) => occludes(grid.get(x, y, z));
   for (let y = 0; y < grid.h; y++) for (let z = 0; z < grid.d; z++) for (let x = 0; x < grid.w; x++) {
     const b = grid.get(x, y, z);
     if (!b) continue;
     const def = DEF[b]; if (!def) continue;
+    const layer = layerOf(x, y, z);
+    const out = bufsFor(layer);
     const kind = def.kind;
     if (kind === 'plant') { plantQuads(out.plant, x, y, z, def.all); continue; }
     if (kind === 'water') { waterFaces(out.water, grid, x, y, z); continue; }
     const buf = out[kind === 'solid' ? 'solid' : kind];
     for (let fi = 0; fi < 6; fi++) {
       const f = FACES[fi];
-      const nb = grid.get(x + f.dir[0], y + f.dir[1], z + f.dir[2]);
-      if (occludes(nb)) continue;
-      if ((kind === 'glass' || kind === 'cutout') && nb === b && kind === 'glass') continue;
+      const nx = x + f.dir[0], ny = y + f.dir[1], nz = z + f.dir[2];
+      const nb = grid.get(nx, ny, nz);
+      if (occludes(nb) && layerOf(nx, ny, nz) === layer) continue;
+      if (kind === 'glass' && nb === b) continue;
       let tile = tileFor(def, fi);
       if (grid.faceTex) { const o = grid.faceTex(b, fi, x, y, z); if (o !== undefined) tile = o; }
       const [u0, v0, u1, v1] = tileUV(tile);
@@ -153,10 +167,12 @@ export function meshGrid(grid) {
       buf.quad(verts, f.dir, uvs, cols, aos[0] + aos[3] > aos[1] + aos[2]);
     }
   }
-  return {
-    solid: out.solid.geometry(), cutout: out.cutout.geometry(), glass: out.glass.geometry(),
-    water: out.water.geometry(), plant: out.plant.geometry(),
-  };
+  const result = {};
+  for (const [name, o] of Object.entries(layers)) {
+    result[name] = {};
+    for (const k of Object.keys(o)) if (o[k].idx.length) result[name][k] = o[k].geometry();
+  }
+  return result;
 }
 
 function hash3(x, y, z) {

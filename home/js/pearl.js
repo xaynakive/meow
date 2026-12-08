@@ -1,141 +1,134 @@
-// Pearl: an original pearl-white voxel hamster with soft grey patches, pink ears and blush, and a lilac scarf.
-// Built at 1/16 block. Origin at the centre of her feet. Faces +z.
+// Pearl: an original chibi hamster girl, pearl-white with round pink ears, rosy cheeks,
+// a cozy lilac sweater and a frangipani clip. Stands and walks upright, arms swinging.
+// Built at 1/16 block. Origin at her feet. Faces +z.
 import * as THREE from 'three';
 import { VoxModel, modelMesh } from './vox.js';
 
 const P = {
-  pearl: 0xf7f3ec, pearl2: 0xefe9e0, belly: 0xfffbf5, patch: 0xe4e0e8, patch2: 0xd9d4de,
-  ear: 0xf4b4c6, earOut: 0xddd8e0, blush: 0xf6aabd, eye: 0x3b2f3e, glint: 0xffffff, nose: 0xef93ad,
-  scarf: 0xd4c6f4, scarf2: 0xc4b3ee, paw: 0xf7c6d2,
+  fur: 0xfbf8f3, fur2: 0xf3eee6, muzzle: 0xfffdf8, ear: 0xf7b6c8, earOut: 0xf1ebe6,
+  blush: 0xf7a9bd, eye: 0x352a3a, glint: 0xffffff, nose: 0xf08fab,
+  knit: 0xcdbdf2, knit2: 0xbcaaeb, collar: 0xfff6ea, paw: 0xf9cbd6, shoe: 0xf3a9bf,
+  petal: 0xffffff, petal2: 0xfff6e8, petalMid: 0xffd76a,
 };
 const U = 1 / 16;
 
-function hash(x, y, z) { let h = (x * 73856093) ^ (y * 19349663) ^ (z * 83492791); h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; }
-
 export function buildPearl() {
-  const root = new THREE.Group();       // positioned at the feet, rotated to face
-  const bodyPivot = new THREE.Group();  // bobs and squashes
-  root.add(bodyPivot);
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x3a3436 }); // pearly in any light
+  const root = new THREE.Group();
+  const body = new THREE.Group();   // bobs
+  root.add(body);
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x2e2a2c });
+  const mk = (m, origin = [0, 0, 0]) => modelMesh(m, { origin, material: mat });
 
-  // ---- body: one soft round blob, slightly pear-shaped ----
-  const m = new VoxModel();
-  const cx = 0, cz = 0;
-  m.ellipsoid(cx, 9.5, cz, 9.5, 9.5, 9.5, (x, y, z, dx, dy, dz) => {
-    // patches: soft grey on the back and the crown, like a little saddle
-    const back = dz < -0.35 && dy > 0.05 && Math.abs(dx) < 0.55;
-    const crown = dy > 0.55 && dz < 0.35 && Math.abs(dx) < 0.6;
-    const n = hash(x >> 1, y >> 1, z >> 1);
-    if ((back && n > 0.35) || (crown && n > 0.55)) return n > 0.8 ? P.patch2 : P.patch;
-    if (dz > 0.3 && dy < -0.05) return P.belly;
-    return n > 0.82 ? P.pearl2 : P.pearl;
-  });
-  // flatten the bottom a little so she sits
-  for (let x = -10; x <= 10; x++) for (let z = -10; z <= 10; z++) m.set(x, 0, z, null);
-  // cheeks: chubby pouches
-  m.ellipsoid(-6.5, 8, 4.5, 3.6, 3.4, 3.6, (x, y, z, dx, dy, dz) => (dz > 0.2 && dy > -0.3 ? P.pearl : P.pearl2));
-  m.ellipsoid(6.5, 8, 4.5, 3.6, 3.4, 3.6, (x, y, z, dx, dy, dz) => (dz > 0.2 && dy > -0.3 ? P.pearl : P.pearl2));
-  // face (front is +z)
-  const eye = (ex) => {
-    for (let y = 10; y <= 12; y++) for (let x = ex; x <= ex + 1; x++) m.paintFront(x, y, P.eye, true);
-    m.paintFront(ex + 1, 12, P.glint, false);
-  };
-  eye(-5); eye(3);
-  for (const bx of [-8, -7, 7, 8]) { m.paintFront(bx, 8, P.blush, false); m.paintFront(bx, 9, P.blush, false); }
-  m.paintFront(-1, 9, P.nose, true); m.paintFront(0, 9, P.nose, true);
-  m.paintFront(-1, 7, P.eye, false); m.paintFront(0, 7, P.eye, false);
-  m.paintFront(-2, 8, P.eye, false); m.paintFront(1, 8, P.eye, false);
-  // scarf: a lilac ring around the "neck" line with a knot and a tail
-  for (const v of [...m.map.values()]) {
-    if (v.y < 4 || v.y > 5) continue;
-    const r = Math.hypot(v.x + 0.5, v.z + 0.5);
-    if (r > 7.5) m.set(v.x, v.y, v.z, (v.x + v.z) % 3 === 0 ? P.scarf2 : P.scarf);
+  // ---- torso: sweater ----
+  const t = new VoxModel();
+  t.ellipsoid(0, 7.8, 0, 5.2, 4.6, 4.2, (x, y) => (y >= 10 ? P.collar : (y % 3 === 0 ? P.knit2 : P.knit)));
+  t.box(-1, 7, 4, 1, 8, 5, P.knit2);           // little pocket stitch
+  t.box(-1, 5, -5, 1, 7, -4, P.fur2);          // tail
+  body.add(mk(t));
+
+  // ---- head ----
+  const headPivot = new THREE.Group();
+  headPivot.position.y = 11 * U;
+  body.add(headPivot);
+  const h = new VoxModel();
+  h.ellipsoid(0, 5.2, 0.2, 7.2, 6.2, 6.2, (x, y, z, dx, dy, dz) => (dz > 0.45 && dy < -0.05 && Math.abs(dx) < 0.45 ? P.muzzle : (dy > 0.6 ? P.fur2 : P.fur)));
+  h.ellipsoid(-4.8, 3.6, 2.6, 3.0, 2.6, 2.8, P.fur);   // cheek pouches
+  h.ellipsoid(4.8, 3.6, 2.6, 3.0, 2.6, 2.8, P.fur);
+  const front = (x, y, c, out = false) => h.paintFront(x, y, c, out);
+  for (const ex of [-4, 2]) {
+    for (let y = 5; y <= 6; y++) for (let x = ex; x <= ex + 1; x++) front(x, y, P.eye, true);
+    front(ex + 1, 6, P.glint);
   }
-  for (let a = 0; a < 64; a++) {
-    const t = a / 64 * Math.PI * 2;
-    const x = Math.round(Math.cos(t) * 9.6 - 0.5), z = Math.round(Math.sin(t) * 9.6 - 0.5);
-    for (const y of [4, 5]) if (!m.has(x, y, z)) m.set(x, y, z, P.scarf);
-  }
-  m.box(6, 3, 5, 9, 6, 8, P.scarf2);          // knot
-  m.box(7, 0, 6, 9, 3, 8, P.scarf);           // tail
-  m.box(8, 0, 7, 10, 1, 9, P.scarf2);
-  // front paws held together under the chin
-  m.box(-3, 2, 8, -1, 4, 10, P.paw); m.box(1, 2, 8, 3, 4, 10, P.paw);
-  // tiny tail
-  m.box(-1, 4, -10, 1, 6, -9, P.pearl2);
+  for (const bx of [-6, -5, 5, 6]) front(bx, 3, P.blush);
+  front(-1, 4, P.nose, true); front(0, 4, P.nose, true);
+  front(-1, 2, P.eye); front(0, 2, P.eye);
+  headPivot.add(mk(h));
 
-  const body = modelMesh(m, { origin: [0, 0, 0], material: mat });
-  bodyPivot.add(body);
+  // eyelids for blinking / sleepy
+  const lids = new VoxModel();
+  for (const ex of [-4, 2]) for (let x = ex; x <= ex + 1; x++) for (let y = 5; y <= 6; y++) lids.set(x, y, 0, y === 5 ? P.eye : P.fur);
+  const lidMesh = mk(lids);
+  const lidZ = (h.paintFront(-4, 6, P.eye, false) ?? 5) + 1.2;
+  lidMesh.position.z = lidZ * U;
+  lidMesh.visible = false;
+  headPivot.add(lidMesh);
 
-  // ---- ears (separate so they can wiggle) ----
+  // ears
   const ears = [];
   for (const side of [-1, 1]) {
     const e = new VoxModel();
-    e.ellipsoid(0, 2, 0, 3.2, 3, 1.6, (x, y, z, dx, dy, dz) => (dz > 0.1 && Math.abs(dx) < 0.6 && dy < 0.7 ? P.ear : P.earOut));
+    e.ellipsoid(0, 0, 0, 2.8, 2.8, 1.4, (x, y, z, dx, dy, dz) => (dz > 0.1 && dx * dx + dy * dy < 0.4 ? P.ear : P.earOut));
     const g = new THREE.Group();
-    g.position.set(side * 5.2 * U, 16.5 * U, -1 * U);
-    g.rotation.z = -side * 0.35;
-    g.add(modelMesh(e, { origin: [0, 0, 0], material: mat }));
-    bodyPivot.add(g);
+    g.position.set(side * 4.6 * U, 10.6 * U, -0.6 * U);
+    g.rotation.z = -side * 0.3;
+    g.add(mk(e));
+    headPivot.add(g);
     ears.push(g);
   }
+  // frangipani clip by the right ear
+  const f = new VoxModel();
+  for (const [px, py] of [[0, 2], [2, 0], [1, -2], [-1, -2], [-2, 0]]) f.box(px - 1, py - 1, 0, px + 1, py + 1, 1, (x, y) => ((x + y) % 2 ? P.petal : P.petal2));
+  f.box(-1, -1, 1, 1, 1, 2, P.petalMid);
+  const clip = mk(f);
+  clip.position.set(6.2 * U, 8.6 * U, 1.6 * U);
+  clip.rotation.y = 0.9;
+  headPivot.add(clip);
 
-  // ---- feet ----
-  const feet = [];
+  // ---- arms ----
+  const arms = [];
   for (const side of [-1, 1]) {
-    const f = new VoxModel();
-    f.box(-2, 0, -2, 2, 2, 3, P.paw);
-    f.box(-2, 0, 3, -1, 1, 4, P.pearl2); f.box(1, 0, 3, 2, 1, 4, P.pearl2);
+    const a = new VoxModel();
+    a.box(-1, -5, -1, 1, 0, 1, P.knit);
+    a.box(-1, -6, -1, 1, -5, 1, P.paw);
     const g = new THREE.Group();
-    g.position.set(side * 4.5 * U, 0, 1 * U);
-    g.add(modelMesh(f, { origin: [0, 0, 0], material: mat }));
+    g.position.set(side * 5.0 * U, 10 * U, 0.2 * U);
+    g.rotation.z = side * 0.18;
+    g.add(mk(a));
+    body.add(g);
+    arms.push(g);
+  }
+  // ---- legs ----
+  const legs = [];
+  for (const side of [-1, 1]) {
+    const l = new VoxModel();
+    l.box(-1, -4, -1, 2, -1, 2, P.fur);
+    l.box(-1, -5, -1, 2, -4, 3, P.shoe);
+    const g = new THREE.Group();
+    g.position.set(side * 2.2 * U, 5 * U, 0);
+    g.add(mk(l));
     root.add(g);
-    feet.push(g);
+    legs.push(g);
   }
 
   root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
 
-  let t = 0, blinkAt = 2, blinking = 0;
-  const eyeCover = makeEyelids(mat);
-  bodyPivot.add(eyeCover);
-  eyeCover.visible = false;
-
-  /** speed: 0..1 walking intensity; air: true while airborne */
-  function animate(dt, speed, air, sleepy) {
-    t += dt;
-    const w = t * (8 + speed * 8);
-    const bob = air ? 0 : Math.abs(Math.sin(w)) * 0.06 * speed;
-    const breathe = Math.sin(t * 2.2) * 0.012;
-    bodyPivot.position.y = bob;
-    const squash = air ? 0.06 : 0;
-    bodyPivot.scale.set(1 + breathe - squash * 0.5, 1 - breathe + squash, 1 + breathe - squash * 0.5);
-    bodyPivot.rotation.z = Math.sin(w * 0.5) * 0.06 * speed;
-    bodyPivot.rotation.x = speed * 0.08 + (sleepy ? 0.12 : 0);
-    feet[0].position.z = (1 + Math.sin(w) * 2.2 * speed) * U;
-    feet[1].position.z = (1 - Math.sin(w) * 2.2 * speed) * U;
-    feet[0].position.y = Math.max(0, Math.cos(w)) * 0.05 * speed;
-    feet[1].position.y = Math.max(0, -Math.cos(w)) * 0.05 * speed;
-    ears.forEach((e, i) => { e.rotation.x = Math.sin(t * 3 + i) * 0.08 + (air ? -0.4 : 0); });
-    // blink (and keep eyes shut when sleepy)
+  let time = 0, blinkAt = 2, blinking = 0;
+  function animate(dt, speed, air, sleepy, wave = 0) {
+    time += dt;
+    const s = Math.min(1.3, speed);
+    const w = time * (7 + s * 5);
+    const swing = Math.sin(w) * 0.75 * s;
+    legs[0].rotation.x = swing; legs[1].rotation.x = -swing;
+    arms[0].rotation.x = -swing * 0.9; arms[1].rotation.x = swing * 0.9;
+    if (wave > 0) { arms[1].rotation.x = -2.6; arms[1].rotation.z = 0.4 + Math.sin(time * 14) * 0.35; } else arms[1].rotation.z = 0.18;
+    if (air) { legs[0].rotation.x = 0.5; legs[1].rotation.x = -0.3; arms[0].rotation.x = arms[1].rotation.x = -1.2; }
+    const bob = air ? 0 : Math.abs(Math.cos(w)) * 0.05 * s;
+    const breathe = Math.sin(time * 2.3) * 0.008;
+    body.position.y = bob;
+    body.scale.set(1 + breathe, 1 - breathe, 1 + breathe);
+    headPivot.rotation.z = Math.sin(w * 0.5) * 0.05 * s;
+    headPivot.rotation.x = (sleepy ? 0.18 : 0) + Math.sin(time * 1.3) * 0.02;
+    ears.forEach((e, i) => { e.rotation.x = Math.sin(time * 3 + i * 2) * 0.07 - (air ? 0.35 : 0); });
     blinkAt -= dt;
-    if (blinkAt < 0) { blinking = 0.14; blinkAt = 2.5 + Math.random() * 3; }
+    if (blinkAt < 0) { blinking = 0.13; blinkAt = 2.4 + Math.random() * 3; }
     if (blinking > 0) blinking -= dt;
-    eyeCover.visible = sleepy || blinking > 0;
+    lidMesh.visible = sleepy || blinking > 0;
   }
-  return { root, animate, height: 1.25 };
+  root.scale.setScalar(1.3);
+  return { root, animate, height: 1.8 };
 }
 
-function makeEyelids(mat) {
-  const m = new VoxModel();
-  // lids sit just in front of the eyes (eye surface ≈ z 8..9 at y 10..12)
-  for (const ex of [-5, 3]) for (let x = ex; x <= ex + 1; x++) for (let y = 10; y <= 12; y++) m.set(x, y, 0, y === 10 ? 0x3b2f3e : 0xf7f3ec);
-  const mesh = modelMesh(m, { origin: [0, 0, 0], material: mat });
-  mesh.position.z = 9.2 / 16;
-  const g = new THREE.Group(); g.add(mesh);
-  return g;
-}
-
-/** Draws a little pixel portrait of Pearl onto a canvas (used for the photo frame and the OS). */
+/** A little pixel portrait of Pearl (used when no profile picture is set). */
 export function drawPearlPortrait(canvas, bg = '#cfeadf') {
   const s = 28;
   canvas.width = s; canvas.height = s - 4;
@@ -143,14 +136,17 @@ export function drawPearlPortrait(canvas, bg = '#cfeadf') {
   c.fillStyle = bg; c.fillRect(0, 0, s, s);
   const px = (x, y, col) => { c.fillStyle = col; c.fillRect(x, y, 1, 1); };
   for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
-    const dx = (x + 0.5 - 14) / 10, dy = (y + 0.5 - 15) / 9;
-    if (dx * dx + dy * dy < 1) px(x, y, dy < -0.35 && Math.abs(dx) < 0.55 ? '#d3cfd8' : '#f7f3ec');
+    const dx = (x + 0.5 - 14) / 10, dy = (y + 0.5 - 13) / 8.5;
+    if (dx * dx + dy * dy < 1) px(x, y, '#fbf8f3');
+    const bx = (x + 0.5 - 14) / 8, by = (y + 0.5 - 25) / 4.5;
+    if (bx * bx + by * by < 1) px(x, y, y % 2 ? '#cdbdf2' : '#bcaaeb');
   }
-  for (const [x, y] of [[6, 5], [7, 4], [8, 5], [19, 5], [20, 4], [21, 5]]) px(x, y, '#f4b4c6');
-  for (const [x, y] of [[9, 13], [9, 14], [18, 13], [18, 14]]) px(x, y, '#3b2f3e');
-  px(9, 13, '#ffffff'); px(18, 13, '#ffffff');
-  for (const [x, y] of [[6, 16], [7, 16], [20, 16], [21, 16]]) px(x, y, '#f6aabd');
-  px(13, 15, '#ef93ad'); px(14, 15, '#ef93ad');
-  for (let x = 6; x < 22; x++) { px(x, 20, '#c6b3ec'); px(x, 21, x % 3 ? '#c6b3ec' : '#b39fe0'); }
+  for (const [x, y] of [[5, 4], [6, 3], [7, 4], [6, 5], [20, 4], [21, 3], [22, 4], [21, 5]]) px(x, y, '#f7b6c8');
+  for (const [x, y] of [[9, 11], [9, 12], [18, 11], [18, 12]]) px(x, y, '#352a3a');
+  px(9, 11, '#ffffff'); px(18, 11, '#ffffff');
+  for (const [x, y] of [[6, 14], [7, 14], [20, 14], [21, 14]]) px(x, y, '#f7a9bd');
+  px(13, 13, '#f08fab'); px(14, 13, '#f08fab');
+  for (const [x, y] of [[22, 7], [23, 6], [24, 7], [23, 8]]) px(x, y, '#ffffff');
+  px(23, 7, '#ffd76a');
   return canvas;
 }
