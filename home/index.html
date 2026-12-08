@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>luvr home</title>
+  <meta name="description" content="A cozy 3D pixel smart house, ruled by a hamster. Part of luvr.io.">
+  <meta name="theme-color" content="#bfe3d6">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/game.css">
+  <link rel="stylesheet" href="css/os.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.min.js" } }
+  </script>
+  <!-- mqtt.js 5 (browser build). If it can't load, the game runs in demo mode. -->
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js" defer></script>
+</head>
+<body>
+  <div id="stage"></div>
+
+  <!-- in-game HUD -->
+  <div id="hud" class="hidden">
+    <div id="chip" class="chip">
+      <span class="chip-time" id="chip-time">golden hour</span>
+      <span class="chip-sep">·</span>
+      <span id="chip-season">spring</span>
+      <span class="chip-sep">·</span>
+      <span id="chip-temp">21.0°</span>
+      <span class="chip-dot" id="chip-mqtt" title="MQTT"></span>
+    </div>
+    <div id="crosshair"></div>
+    <div id="prompt" class="prompt hidden"><kbd>E</kbd><span id="prompt-text">use</span></div>
+    <div id="bubble" class="bubble hidden"></div>
+    <div id="dialog" class="dialog hidden">
+      <div class="dialog-name">Pearl</div>
+      <div class="dialog-text" id="dialog-text"></div>
+    </div>
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- touch controls -->
+    <div id="touch" class="touch hidden">
+      <div id="stick" class="stick"><div id="stick-knob" class="stick-knob"></div></div>
+      <button id="t-use" class="tbtn tbtn-use" aria-label="use">use</button>
+      <button id="t-jump" class="tbtn tbtn-jump" aria-label="hop">hop</button>
+      <button id="t-run" class="tbtn tbtn-run" aria-label="run">run</button>
+      <button id="t-cam" class="tbtn tbtn-cam" aria-label="camera">👁</button>
+      <button id="t-os" class="tbtn tbtn-os" aria-label="open luvr OS">📱</button>
+      <button id="t-menu" class="tbtn tbtn-menu" aria-label="menu">❚❚</button>
+    </div>
+  </div>
+
+  <!-- title screen -->
+  <div id="title" class="title">
+    <div class="title-card">
+      <div class="title-logo">luvr<span>home</span></div>
+      <div class="title-sub">a cozy smart house, ruled by a hamster</div>
+      <button id="play" class="play-btn"><i class="tri"></i>play</button>
+      <div class="title-hint" id="title-hint">WASD to walk · mouse to look · E to use</div>
+    </div>
+    <div class="title-foot">a little piece of luvr.io ♡</div>
+  </div>
+
+  <!-- pause / help -->
+  <div id="pause" class="pause hidden">
+    <div class="pause-card">
+      <div class="pause-title">paused</div>
+      <div class="keys" id="keys-desktop">
+        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>walk</span></div>
+        <div><kbd>mouse</kbd><span>look around</span></div>
+        <div><kbd>Shift</kbd><span>run</span></div>
+        <div><kbd>Space</kbd><span>hop</span></div>
+        <div><kbd>E</kbd><span>use things</span></div>
+        <div><kbd>V</kbd><span>first / third person</span></div>
+        <div><kbd>scroll</kbd><span>zoom camera</span></div>
+        <div><kbd>Tab</kbd><span>open luvr OS anywhere</span></div>
+        <div><kbd>Esc</kbd><span>pause / close OS</span></div>
+      </div>
+      <div class="keys hidden" id="keys-touch">
+        <div><kbd>left thumb</kbd><span>walk</span></div>
+        <div><kbd>swipe right side</kbd><span>look around</span></div>
+        <div><kbd>use</kbd><span>use things</span></div>
+        <div><kbd>📱</kbd><span>open luvr OS</span></div>
+        <div><kbd>👁</kbd><span>first / third person</span></div>
+      </div>
+      <div class="pause-row">
+        <label class="pcheck"><input type="checkbox" id="opt-sound" checked><span>sound</span></label>
+        <label class="pcheck"><input type="checkbox" id="opt-invert"><span>invert look</span></label>
+        <label class="pcheck"><input type="checkbox" id="opt-pixel"><span>chunky pixels</span></label>
+      </div>
+      <div class="pause-row">
+        <label class="pslider">look speed <input type="range" id="opt-sens" min="0.4" max="2" step="0.1" value="1"></label>
+      </div>
+      <button id="resume" class="play-btn small"><i class="tri"></i>back to the house</button>
+    </div>
+  </div>
+
+  <!-- luvr OS -->
+  <div id="os" class="os hidden" aria-hidden="true"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
