@@ -1,5 +1,5 @@
 // The smart home: one shared state, the climate simulation, and Pearl's needs.
-// Everything (the 3D house, luvr OS, MQTT) reads and writes through here.
+// Everything (the 3D house, meow OS, MQTT) reads and writes through here.
 
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 export const OUTSIDE = { spring: 19, summer: 35, autumn: 13, winter: 3 };
@@ -8,7 +8,7 @@ export const TIME_LABEL = { morning: 'morning', day: 'daytime', golden: 'golden 
 export const MODES = ['off', 'heat', 'cool', 'auto'];
 export const DEADBAND = 0.5;
 
-const saved = (() => { try { return JSON.parse(localStorage.getItem('luvr-home') || '{}'); } catch { return {}; } })();
+const saved = (() => { try { return JSON.parse(localStorage.getItem('meow-home') || '{}'); } catch { return {}; } })();
 
 export const state = {
   lamp: saved.lamp ?? true,
@@ -42,7 +42,7 @@ export function set(patch) {
 }
 function persist() {
   const { lamp, fairy, mode, target, season, time, hunger, lastFed, useBoardSensor } = state;
-  try { localStorage.setItem('luvr-home', JSON.stringify({ lamp, fairy, mode, target, season, time, hunger, lastFed, useBoardSensor })); } catch { /* private mode */ }
+  try { localStorage.setItem('meow-home', JSON.stringify({ lamp, fairy, mode, target, season, time, hunger, lastFed, useBoardSensor })); } catch { /* private mode */ }
 }
 export function touch(keys) { emit(keys); }
 
@@ -103,15 +103,15 @@ export function tick(dt) {
   if (keys.length) emit(keys);
 }
 
-/** Pearl's mood, from the house around her. */
-export function mood() {
+/** Pearl's mood (and the cat's tummy), from the house around her. */
+export function mood(catName = 'the cat') {
   const t = state.roomTemp;
   const inside = !!state.room;
-  if (state.hunger < 25) return { key: 'hungry', icon: '🍪', label: 'hungry', line: 'my tummy is rumbling… is the feeder full?' };
-  if (inside && t < 17) return { key: 'cold', icon: '❄️', label: 'chilly', line: 'brr… it\'s so cold. could we turn on the heater?' };
-  if (inside && t > 27) return { key: 'hot', icon: '💧', label: 'too warm', line: 'phew, it\'s hot in here. the AC please?' };
+  if (state.hunger < 25) return { key: 'hungry', icon: '🍽', label: `${catName} is hungry`, line: `${catName} keeps meowing at her bowl… time to feed her?` };
+  if (inside && t < 17) return { key: 'cold', icon: '❄️', label: 'chilly', line: 'brr… it\'s so cold in here. heater?' };
+  if (inside && t > 27) return { key: 'hot', icon: '💧', label: 'too warm', line: 'phew, it\'s hot. the AC please?' };
   const dark = state.time === 'night' && !state.lamp && !state.fairy;
-  if (inside && dark) return { key: 'sleepy', icon: 'zzz', label: 'sleepy', line: 'lights off… *yawn* time for a nap.' };
-  if (state.lastFed && Date.now() - state.lastFed < 20000) return { key: 'fed', icon: '♥', label: 'happy & full', line: 'nom nom. thank you ♡' };
+  if (inside && dark) return { key: 'sleepy', icon: 'zzz', label: 'sleepy', line: 'lights off… *yawn* bedtime.' };
+  if (state.lastFed && Date.now() - state.lastFed < 20000) return { key: 'fed', icon: '♥', label: `${catName} is full`, line: '' };
   return { key: 'happy', icon: '', label: 'cozy', line: '' };
 }

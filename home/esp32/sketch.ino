@@ -1,7 +1,7 @@
-// luvr home — ESP32 smart house controller (runs in Wokwi)
+// meow home — ESP32 smart house controller (runs in Wokwi)
 //
-// Listens on   luvr/xayna7i/cmd/<device>    lamp, fairy, mode, target, season, feed
-// Publishes    luvr/xayna7i/state/<device>  lamp, fairy, mode, target, season, heat, cool,
+// Listens on   meow/xayna7i/cmd/<device>    lamp, fairy, mode, target, season, feed
+// Publishes    meow/xayna7i/state/<device>  lamp, fairy, mode, target, season, heat, cool,
 //                                           temp, humidity (every 5 s), feed, online
 //
 // The board decides the heater and AC itself: it compares its own DHT22 reading with the
@@ -19,7 +19,7 @@ const char* WIFI_SSID = "Wokwi-GUEST";
 const char* WIFI_PASS = "";
 const char* BROKER    = "broker.hivemq.com";
 const int   PORT      = 1883;
-const char* BASE      = "luvr/xayna7i";
+const char* BASE      = "meow/xayna7i";
 
 const int PIN_LAMP  = 25;
 const int PIN_FAIRY = 26;
@@ -111,7 +111,7 @@ void connectWiFi() {
 
 void connectMqtt() {
   while (!mqtt.connected()) {
-    String id = "luvr-esp32-" + String((uint32_t)ESP.getEfuseMac(), HEX);
+    String id = "meow-esp32-" + String((uint32_t)ESP.getEfuseMac(), HEX);
     String will = topic("state", "online");
     Serial.print("MQTT... ");
     if (mqtt.connect(id.c_str(), will.c_str(), 0, true, "0")) {

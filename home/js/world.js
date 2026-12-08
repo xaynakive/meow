@@ -113,7 +113,7 @@ export function buildWorld() {
   // floor
   for (let z = z0; z <= Z1; z++) for (let x = x0; x <= X1; x++) {
     g.set(x, 2, z, B.FOUNDATION);
-    g.set(x, 3, z, x > 38 ? B.PLANKS2 : B.PLANKS);
+    g.set(x, 3, z, B.OAK);
     for (let y = 4; y < 30; y++) g.set(x, y, z, 0);
   }
   // walls
@@ -135,13 +135,14 @@ export function buildWorld() {
     for (let z = 22; z <= 23; z++) g.set(38, y, z, 0);
   }
   for (let x = DOOR.x - 1; x <= DOOR.x + DOOR.w; x++) g.set(x, 7, Z1, B.TRIM);
-  g.set(38, 3, 22, B.PLANKS); g.set(38, 3, 23, B.PLANKS);
+  g.set(38, 3, 22, B.OAK); g.set(38, 3, 23, B.OAK);
   for (let x = DOOR.x; x < DOOR.x + DOOR.w; x++) g.set(x, 3, Z1, B.PLANKS);
 
   // windows
   const win = (xa, xb, za, zb, ya = 5, yb = 6) => g.fill(xa, ya, za, xb, yb, zb, B.GLASS);
-  win(29, 35, z0, z0);          // living, sea view
-  win(39, 41, z0, z0);          // bedroom, over the desk
+  win(30, 36, z0, z0, 5, 7);    // living: tall loft windows onto the lake
+  for (let y = 5; y <= 7; y++) g.set(33, y, z0, B.TRIM); // mullion
+  win(40, 42, z0, z0, 5, 7);    // studio window over the desk
   win(28, 29, Z1, Z1);          // living front
   win(34, 36, Z1, Z1);          // living front
   win(40, 42, Z1, Z1);          // bedroom front
@@ -200,7 +201,9 @@ export function buildWorld() {
     const room = roomAt(nx, ny, nz);
     if (!room) return undefined;
     if (b === B.TRIM) return T.trim;
-    return room === 'living' ? T.wallMint : T.wallBlush;
+    if (room === 'living' && z === HOUSE.z0 && fi === 5) return T.brick;          // exposed brick, north wall
+    if (room === 'bedroom' && x === HOUSE.x1 - 1 && fi === 0) return T.wallBlush;  // accent wall behind the bed
+    return T.wallWhite;
   };
   return g;
 }
@@ -228,3 +231,12 @@ function tree(g, tx, tz) {
 }
 
 export const LAYOUT = { POND, STREAM, PATH, BRIDGE };
+
+/** Cutaway layers: the roof/ceiling and the front wall hide while Pearl is indoors. */
+export function layerOf(x, y, z) {
+  const inFoot = x >= HOUSE.x0 - 1 && x <= HOUSE.x1 && z >= HOUSE.z0 - 1 && z <= HOUSE.z1;
+  if (!inFoot) return 'base';
+  if (y >= 8) return 'roof';
+  if (z === HOUSE.z1 - 1 && y >= 4) return 'front';
+  return 'base';
+}

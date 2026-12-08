@@ -12,6 +12,7 @@ export const T = {
   roof: 8, logSide: 9, logTop: 10, leaves: 11, glass: 12, path: 13, wallMint: 14, wallBlush: 15,
   ceiling: 16, trim: 17, hedge: 18, bridge: 19, flowerPink: 20, flowerLilac: 21, flowerCream: 22,
   flowerBlue: 23, tuft: 24, tallGrass: 25, foundation: 26, roofRidge: 27, tile: 28, cloud: 29,
+  brick: 30, oak: 31, wallWhite: 32, marble: 33, rock: 34, snow: 35,
 };
 
 function rng(seed) {
@@ -144,6 +145,28 @@ const draw = {
   tile(ctx, ox, oy) {
     for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) px(ctx, ox + x, oy + y, ((x >> 3) + (y >> 3)) % 2 ? '#fbeff2' : '#e7f3ee');
   },
+  brick(ctx, ox, oy) {
+    const r = rng(191);
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
+      const row = Math.floor(y / 4), off = (row % 2) * 4;
+      const mortar = y % 4 === 3 || (x + off) % 8 === 7;
+      px(ctx, ox + x, oy + y, mortar ? '#efe4dc' : pick(r, ['#dfa294', '#e4ab9c', '#d8988a', '#e9b5a6']));
+    }
+  },
+  oak(ctx, ox, oy) {
+    const r = rng(201);
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
+      const board = Math.floor(x / 4), seam = x % 4 === 3 || (y + board * 5) % 16 === 0;
+      px(ctx, ox + x, oy + y, seam ? '#d6b896' : pick(r, ['#f0dcc0', '#ead3b4', '#f4e3ca', '#e6cdac']));
+    }
+  },
+  wallWhite(ctx, ox, oy) { noiseTile(ctx, ox, oy, ['#fbf6f0', '#f7f1ea', '#fdfaf6'], 211, [0.5, 0.3, 0.2]); },
+  marble(ctx, ox, oy) {
+    const r = rng(221);
+    for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) px(ctx, ox + x, oy + y, (x * 2 + y * 3) % 13 === 0 || (x - y + 16) % 17 === 0 ? '#e4dfe8' : pick(r, ['#fbfaff', '#f6f4fa', '#ffffff']));
+  },
+  rock(ctx, ox, oy) { noiseTile(ctx, ox, oy, ['#a9a7c0', '#9e9bb6', '#b6b3cb', '#928fac'], 231); },
+  snow(ctx, ox, oy) { noiseTile(ctx, ox, oy, ['#ffffff', '#f3f5fc', '#e8ecf7'], 241, [0.55, 0.3, 0.15]); },
   cloud(ctx, ox, oy) { noiseTile(ctx, ox, oy, ['#ffffff', '#fbfbff'], 161); },
   flower(ctx, ox, oy, s, petal, center) {
     ctx.clearRect(ox, oy, TILE, TILE);
@@ -193,6 +216,7 @@ export function createAtlas() {
       logTop: draw.logTop, leaves: draw.leaves, glass: draw.glass, path: draw.path, wallMint: draw.wallMint,
       wallBlush: draw.wallBlush, ceiling: draw.ceiling, trim: draw.trim, hedge: draw.hedge, bridge: draw.bridge,
       tuft: draw.tuft, tallGrass: draw.tallGrass, foundation: draw.foundation, roofRidge: draw.roofRidge, tile: draw.tile, cloud: draw.cloud,
+      brick: draw.brick, oak: draw.oak, wallWhite: draw.wallWhite, marble: draw.marble, rock: draw.rock, snow: draw.snow,
     };
     for (const [name, fn] of Object.entries(jobs)) { const [x, y] = at(T[name]); fn(ctx, x, y, s); }
     const fl = [

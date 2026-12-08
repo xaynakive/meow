@@ -78,6 +78,24 @@ export function createAudio() {
     close() { [784, 659, 523].forEach((f, i) => tone(f, 0.2, { vol: 0.04, at: i * 0.05 })); },
     wheel() { for (let i = 0; i < 16; i++) tone(300 + (i % 2) * 40, 0.05, { type: 'triangle', vol: 0.02, at: i * 0.18 }); },
     ui() { tone(1200, 0.04, { vol: 0.03 }); },
+    meow() {
+      if (!ctx) return;
+      const t = ctx.currentTime, o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(520, t); o.frequency.linearRampToValueAtTime(780, t + 0.18); o.frequency.exponentialRampToValueAtTime(430, t + 0.55);
+      f.type = 'bandpass'; f.Q.value = 5; f.frequency.setValueAtTime(900, t); f.frequency.linearRampToValueAtTime(1700, t + 0.2); f.frequency.linearRampToValueAtTime(800, t + 0.55);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.09, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+      o.connect(f); f.connect(g); g.connect(master); o.start(t); o.stop(t + 0.62);
+    },
+    purr() {
+      if (!ctx) return;
+      const t = ctx.currentTime, len = 2.6, b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * len), ctx.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) { const s = i / ctx.sampleRate; d[i] = (Math.random() * 2 - 1) * (0.5 + 0.5 * Math.sin(s * Math.PI * 2 * 24)) * Math.min(1, s * 3, (len - s) * 2); }
+      const src = ctx.createBufferSource(); src.buffer = b;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 220;
+      const g = ctx.createGain(); g.gain.value = 0.5;
+      src.connect(lp); lp.connect(g); g.connect(master); src.start(t);
+    },
     yawn() { if (!ctx) return; const o = ctx.createOscillator(), g = ctx.createGain(); const t = ctx.currentTime; o.frequency.setValueAtTime(500, t); o.frequency.exponentialRampToValueAtTime(260, t + 0.8); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.05, t + 0.1); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9); o.connect(g); g.connect(master); o.start(); o.stop(t + 1); },
   };
 

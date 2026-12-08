@@ -1,12 +1,12 @@
 // MQTT link between the browser and the ESP32 (via broker.hivemq.com).
-// Commands: luvr/xayna7i/cmd/<device>   State: luvr/xayna7i/state/<device>
+// Commands: meow/xayna7i/cmd/<device>   State: meow/xayna7i/state/<device>
 // If the broker can't be reached, the game keeps working in demo mode and the log
 // says what the ESP32 would have done.
 import { state, set, touch } from './state.js';
 
 export const BROKER_WS = 'wss://broker.hivemq.com:8884/mqtt';
 export const BROKER_TCP = 'broker.hivemq.com:1883';
-export const BASE = 'luvr/xayna7i';
+export const BASE = 'meow/xayna7i';
 
 const log = [];
 const logListeners = new Set();
@@ -41,7 +41,7 @@ export function connect() {
   addLog('sys', BROKER_WS, 'connecting…');
   try {
     client = window.mqtt.connect(BROKER_WS, {
-      clientId: 'luvr-home-' + Math.random().toString(16).slice(2, 10),
+      clientId: 'meow-home-' + Math.random().toString(16).slice(2, 10),
       clean: true, connectTimeout: 6000, reconnectPeriod: 8000, keepalive: 30,
     });
   } catch (e) { goDemo(String(e.message || e)); return; }

@@ -1,9 +1,9 @@
-# luvr home
+# meow home
 
-**A cozy 3D pixel smart house, ruled by a hamster.**
-IoT semester project (Computer Vision and Deep Learning parts planned) · first piece of luvr.io
+**A cozy pixel smart home in Switzerland, ruled by a cat.**
+IoT semester project (Computer Vision and Deep Learning parts planned) · lives at meow.luvr.io
 
-You play as Pearl, a pearl-white voxel hamster, in a pastel block world: a blossom garden by the sea, a pond with a wooden bridge, hills all around, and a pink-roofed cottage with a living room and a bedroom. You walk it like any normal 3D game. The house is a working smart home: the lamps, fairy lights, heater, AC and food feeder switch from inside the game or from Pearl's laptop, which runs **luvr OS**. Every switch goes over MQTT to an ESP32 in Wokwi, which lights real LEDs, turns a servo feeder and sends its DHT22 reading back.
+You're Pearl, a chibi hamster developer living in a little loft by a Swiss lake with her white cat Mochi. Walk the flower garden, step inside, and the roof lifts off like a dollhouse: an open kitchen, exposed brick, a sofa under tall windows looking at the Alps, and a studio with a coding desk. The apartment is a working smart home. Lamps, fairy lights, heater, AC and the cat feeder switch from the room itself, from the Apple-Home-style wall tablet, from **meow OS** on the laptop, or by asking **Ocean**, the voice assistant. Every switch goes over MQTT to an ESP32 in Wokwi.
 
 ## Run it
 
@@ -17,28 +17,37 @@ Opening `index.html` straight from disk won't work, because browsers block ES mo
 
 ## Controls
 
-| | Laptop | Phone |
-|---|---|---|
-| walk | WASD / arrows | left thumb (joystick appears where you touch) |
-| look | mouse (click to capture), or drag | swipe on the right side |
-| run / hop | Shift / Space | run toggle / hop button |
-| use things | E | use button |
-| camera | V toggles first/third person, scroll zooms | 👁 button |
-| luvr OS | the laptop or phone in the bedroom, or Tab anywhere | 📱 button |
-| pause / close OS | Esc | ❚❚ button |
+Made for people who don't play games:
+- **Walk:** drag the circle (mouse or finger), or tap/click where you want to go. Arrow keys / WASD also work.
+- **Use:** tap the thing (Pearl walks over and uses it), or the big ✋ button that appears when she's next to something.
+- **meow OS:** the laptop, the phone on the bed, or 📱. Esc closes it.
+- **⚙** settings: sound, pixel look on/off, "hey Ocean".
 
-Things to use: the floor lamp, bedside lamp, fairy lights, heater, AC, thermostat, food bowl, boombox, laptop, phone, bed (nap to the next time of day), hamster wheel, bookshelf, sofa, tea, wall clock, wardrobe, mailbox, sign and pond bench.
+The camera follows on its own. Indoors, the roof and front wall hide so you can see the rooms.
 
-Pearl reacts to the house: a ❄️ bubble when it's cold, 💧 when it's hot, zzz in the dark at night, 🍪 when she's hungry, ♥ after food.
+Things to use: lamps (floor, desk, bedside), fairy lights, heater, AC, wall tablet, cat feeder, record player, laptop, monitor, phone, bed (nap to the next time of day), fridge, stove, sink, café table, sofa, bookshelf, clock, wardrobe, cat tree, mailbox, sign, pond bench, and Mochi herself (pet her).
 
-## luvr OS
+Mochi wanders between the sofa, her tower, the radiator, the rug, the kitchen and her bed, naps at night, follows Pearl around, and sits at her bowl meowing when she's hungry.
 
-- PurrSona's drifting mint wash with two blurred blobs, plus 8 themes (PurrSona, lavender, rose, blush, pearl, sky, sage, night).
-- macOS-shaped rounded glass windows, Windows 98 behaviour: beveled _ □ × buttons, a coloured title bar on the active window only, beveled checkboxes, radios, sliders and tabs, a start menu with the vertical "luvrOS" band.
-- macOS dock with hover magnify and open-app dots.
-- Widgets: clock + calendar, house cam (a real render of the 3D house), inside temperature, quick controls, outside weather, Pearl's mood and fullness, now playing, sticky note.
-- Apps: Home, House cam, Themes (and your own profile picture, GIFs included, kept in your browser only), MQTT log, ESP32 (Wokwi files with Copy buttons), About.
-- On a phone (or from Pearl's phone in the game) the same OS lays out as a phone screen.
+## meow OS
+
+- PurrSona's drifting wash; 8 themes taken from ShimmerOS. Each theme switches its own **profile picture, polaroid photos, decor stickers and vinyl app icons** (images in `assets/themes/`). Your own profile picture (GIFs too) can override the theme's, and stays in your browser.
+- macOS-shaped glass windows, Windows 98 behaviour, start menu with the vertical band, magnifying dock.
+- Widgets: clock + calendar, house cam (a real render of the apartment), inside temperature, quick controls, weather, Pearl + Mochi's fullness, now playing, sticky note, polaroid stack.
+- Apps: **Home** (Apple Home tiles + detailed controls), **Ocean**, House cam, Themes, MQTT log, ESP32, About.
+
+## Ocean
+
+Type to her, tap 🎙, or turn on "always listen for *hey Ocean*" (Chrome, Edge or Safari). She understands lights, fairy lights, warmer/cooler, "set it to 23", auto, feeding the cat, seasons, time of day, music, the temperature, and opening apps, and she answers out loud.
+
+The rules live in `js/ocean.js` (`ruleBrain`). To plug in a trained model later:
+
+```js
+meow.ocean.setBrain(async (text, { state }) => ({
+  reply: 'okay!',
+  actions: [{ device: 'lamp', value: true }],   // lamp, fairy, mode, target, season, feed, time, radio, open
+}));
+```
 
 ## How the smart home works
 
@@ -46,8 +55,8 @@ Pearl reacts to the house: a ❄️ bubble when it's cold, 💧 when it's hot, z
 - **Heat** runs until the room reaches the target, **cool** mirrors it, and **auto** picks one with a 0.5° dead-band so the relays don't flicker. The rule is `decide()` in `js/state.js` and `decideClimate()` in `esp32/sketch.ino`.
 - When the ESP32 is online, the house uses its DHT22 reading and relay states (this can be switched off in the Home app).
 - **MQTT** via broker.hivemq.com: the browser connects over `wss://broker.hivemq.com:8884/mqtt`, the ESP32 over TCP 1883.
-  - Commands: `luvr/xayna7i/cmd/<lamp|fairy|mode|target|season|feed>`
-  - State: `luvr/xayna7i/state/<device>`, plus `state/temp` and `state/humidity` every 5 s and `state/online` (last will).
+  - Commands: `meow/xayna7i/cmd/<lamp|fairy|mode|target|season|feed>`
+  - State: `meow/xayna7i/state/<device>`, plus `state/temp` and `state/humidity` every 5 s and `state/online` (last will).
 - **Demo mode:** if the broker can't be reached, everything still works and the MQTT log says what the ESP32 would have done.
 
 | Part | Pin | Job |
@@ -75,19 +84,23 @@ Pearl reacts to the house: a ❄️ bubble when it's cold, 💧 when it's hot, z
 home/
   index.html        page shell + HUD
   css/game.css      title, HUD, touch controls
-  css/os.css        luvr OS
+  css/os.css        meow OS
   js/main.js        boot, loop, glue
   js/world.js       terrain, sea, pond, cottage, trees
   js/vox.js         blocks, mesher, small-voxel models
   js/textures.js    pixel texture atlas, water, particles
   js/models.js      furniture and props
   js/pearl.js       Pearl
+  js/cat.js         Mochi: model + behaviour (rename her in CAT_NAME)
+  js/apartment.js   kitchen, coding setup, wall tablet, neon, cat furniture
+  js/scenery.js     the lake and the Alps
+  js/ocean.js       voice assistant
   js/house.js       placement, device visuals, interactions
   js/player.js      input, physics, camera
   js/sky.js         sky, light, clouds, weather
   js/state.js       smart-home state, climate rule, mood
   js/link.js        MQTT + demo mode
-  js/os.js          luvr OS
+  js/os.js          meow OS
   js/audio.js       synthesized sound
   esp32/            Wokwi sketch, diagram, libraries
 ```
@@ -96,4 +109,4 @@ home/
 
 - Camera app for the CV course: pet detection with COCO-SSD, then "which pet" by comparing image features.
 - Ocean, a voice assistant with a wake word, and the meow translator for the DL course; a "hungry" meow sends `cmd/feed`.
-- Host at home.luvr.io, more rooms (kitchen, garden shed), day/night ambient sounds.
+- Host at meow.luvr.io, more rooms (kitchen, garden shed), day/night ambient sounds.
