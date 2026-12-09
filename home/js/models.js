@@ -60,15 +60,15 @@ const rnd = (seed) => { let s = seed; return () => { s = (s * 16807) % 214748364
 export function sofa() {
   const m = new VoxModel();
   for (const [x, z] of [[2, 2], [43, 2], [2, 13], [43, 13]]) m.box(x, 0, z, x + 3, 3, z + 3, C.woodD);
-  m.box(0, 3, 0, 48, 9, 18, C.mint);
-  m.box(0, 9, 0, 48, 21, 6, C.mint);
-  m.box(1, 21, 0, 47, 22, 6, C.mint);
-  m.box(0, 9, 0, 6, 15, 18, C.mintD); m.box(42, 9, 0, 48, 15, 18, C.mintD);
-  m.box(6, 9, 6, 42, 12, 18, (x) => (x === 23 || x === 24 ? C.mintD : C.mintL));
-  m.box(6, 12, 6, 23, 20, 9, C.mintL); m.box(25, 12, 6, 42, 20, 9, C.mintL);
+  m.box(0, 3, 0, 48, 9, 18, 0xc0a9ee);
+  m.box(0, 9, 0, 48, 21, 6, 0xc0a9ee);
+  m.box(1, 21, 0, 47, 22, 6, 0xc0a9ee);
+  m.box(0, 9, 0, 6, 15, 18, 0xa58ad8); m.box(42, 9, 0, 48, 15, 18, 0xa58ad8);
+  m.box(6, 9, 6, 42, 12, 18, (x) => (x === 23 || x === 24 ? 0xa58ad8 : 0xd9cbf4));
+  m.box(6, 12, 6, 23, 20, 9, 0xd9cbf4); m.box(25, 12, 6, 42, 20, 9, 0xd9cbf4);
   m.box(8, 12, 9, 16, 19, 11, C.pink); m.box(9, 13, 11, 15, 18, 12, C.pinkL);
-  m.box(33, 12, 9, 40, 18, 11, C.lilac);
-  for (let x = 0; x < 48; x += 4) m.set(x, 4, 18, C.mintD);
+  m.box(33, 12, 9, 40, 18, 11, 0xffffff);
+  for (let x = 0; x < 48; x += 4) m.set(x, 4, 18, 0xa58ad8);
   return finish(m, [48, 22, 18], [[0, 0, 0, 48, 12, 18], [0, 0, 0, 48, 22, 7]]);
 }
 

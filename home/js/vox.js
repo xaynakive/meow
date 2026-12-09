@@ -250,7 +250,7 @@ export class VoxModel {
     return null;
   }
   /** Builds a BufferGeometry, scaled by `unit`, with origin at `origin` (in voxel units). */
-  geometry(unit = 1 / 16, origin = [0, 0, 0], jitter = 0.045) {
+  geometry(unit = 1 / 16, origin = [0, 0, 0], jitter = 0.012) {
     const buf = new Buf();
     const occ = (x, y, z) => this.has(x, y, z);
     const col = new THREE.Color();

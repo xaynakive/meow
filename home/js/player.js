@@ -3,7 +3,7 @@
 //  • click or tap anywhere to walk there; click a thing to walk over and use it
 // The camera follows on its own from a cozy 3/4 angle (no mouse-look to learn).
 import * as THREE from 'three';
-import { W, D } from './world.js';
+import { W, D, GROUND } from './world.js';
 
 const R = 0.3, HEIGHT = 1.3;
 const WALK = 4.0, GRAVITY = 26, STEP = 1.05;
@@ -131,7 +131,7 @@ export function createPlayer({ grid, colliders, dom, spawn, camera, pickables })
 
   // ---------------------------------------------------------------- update
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
-  let camDist = 9, speed01 = 0, stepT = 0;
+  let camDist = 21, camPitch = 0.42, speed01 = 0, stepT = 0;
   let onStep = () => {}, onArrive = () => {};
   function update(dt) {
     dt = Math.min(dt, 0.05);
@@ -184,13 +184,18 @@ export function createPlayer({ grid, colliders, dom, spawn, camera, pickables })
     visualY += (pos.y - visualY) * Math.min(1, dt * (pos.y > visualY ? 14 : 30));
     if (Math.abs(pos.y - visualY) > 1.5) visualY = pos.y;
 
-    // camera: fixed cozy angle from the south, a little closer indoors
-    camDist += ((indoors ? 10.5 : 8.2) - camDist) * Math.min(1, dt * 3);
-    const lookAt = new THREE.Vector3(indoors ? THREE.MathUtils.lerp(pos.x, pos.x < 38 ? 32.5 : 42.5, 0.5) : pos.x, visualY + 1.0, indoors ? THREE.MathUtils.lerp(pos.z, 22.5, 0.5) : pos.z - 0.4);
-    const want = lookAt.clone().add(new THREE.Vector3(0, camDist * (indoors ? 0.8 : 0.6), camDist * (indoors ? 0.6 : 0.8)));
-    if (camPos.lengthSq() === 0) camPos.copy(want); else camPos.lerp(want, Math.min(1, dt * 5));
-    camLook.lerp(lookAt, Math.min(1, dt * 6));
-    if (camLook.lengthSq() === 0) camLook.copy(lookAt);
+    // camera: a cozy 3/4 diorama angle; steeper indoors, pulled back in portrait
+    const portrait = camera.aspect < 1;
+    const targetDist = (indoors ? 22 : 21) * (portrait ? 1.55 : 1);
+    camDist += (targetDist - camDist) * Math.min(1, dt * 3);
+    camPitch += ((indoors ? 0.88 : 0.42) - camPitch) * Math.min(1, dt * 3);
+    const lookAt = indoors
+      ? new THREE.Vector3(THREE.MathUtils.lerp(pos.x, 36.5, 0.6), visualY + 0.6, THREE.MathUtils.lerp(pos.z, 23.5, 0.6))
+      : new THREE.Vector3(pos.x, visualY + 1.4, pos.z - 2.5);
+    const want = lookAt.clone().add(new THREE.Vector3(0, Math.sin(camPitch) * camDist, Math.cos(camPitch) * camDist));
+    if (camPos.lengthSq() === 0) { camPos.copy(want); camLook.copy(lookAt); }
+    camPos.lerp(want, Math.min(1, dt * 4));
+    camLook.lerp(lookAt, Math.min(1, dt * 5));
     camera.position.copy(camPos);
     camera.lookAt(camLook);
 
@@ -211,5 +216,6 @@ export function createPlayer({ grid, colliders, dom, spawn, camera, pickables })
     set onUse(f) { onUse = f; }, set onTapUse(f) { onTapUse = f; },
     on(ev, fn) { if (ev === 'step') onStep = fn; if (ev === 'arrive') onArrive = fn; },
     snapCamera() { camPos.set(0, 0, 0); camLook.set(0, 0, 0); },
+    teleport(x, z, inside = false) { pos.set(x, GROUND, z); vel.set(0, 0, 0); walkTo = null; indoors = inside; camPitch = inside ? 0.88 : 0.42; camDist = (inside ? 22 : 21) * (camera.aspect < 1 ? 1.55 : 1); camPos.set(0, 0, 0); },
   };
 }
