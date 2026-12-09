@@ -469,7 +469,7 @@ body.dreaming .hub-pill { opacity: 0; pointer-events: none; }
 .hn-ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex: none; background: linear-gradient(135deg, #c8b6f2, #f3b0cf); color: var(--ink); } .hn-ic svg { width: 20px; height: 20px; }
 .hn-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .hn-tx em { font: 500 10px var(--mono); font-style: normal; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); } .hn-tx b { font: 500 13.5px/1.3 var(--sans); }
 
-@media (max-width: 1100px) and (min-aspect-ratio: 4/5) { .hub-win { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } .hub-side { grid-column: 2; grid-row: 2; } .hub-devcol { display: none; } }
+@media (max-width: 1100px) and (min-aspect-ratio: 4/5) { .hub-win { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1.15fr) minmax(0, 1fr); } .hub-camcol { grid-column: 1; grid-row: 2 / 4; } .hub-devcol { grid-column: 2; grid-row: 2; } .hub-side { grid-column: 2; grid-row: 3; } }
 @media (max-aspect-ratio: 4/5) {
   .hub { padding: 0; } .hub .glass { border-radius: 22px; }
   .hub-win { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding: max(10px, env(safe-area-inset-top)) 10px 24px; transform: translateY(24px); }

@@ -57,11 +57,11 @@ export function createHub({ root, smart, ocean, command, setRadio, setTime, trac
       </div>
     </section>
     <section class="hub-devcol glass">
+      <div class="hub-h">scenes</div>
+      <div class="scenes"></div>
       <div class="hub-h">ocean noticed</div>
       <div class="energy"><div class="en-top"><span class="en-ic">${ICON.bolt}</span><span class="en-now"><b>0</b> W now</span><span class="en-day"></span></div><svg class="en-spark" viewBox="0 0 200 40" preserveAspectRatio="none"><defs><linearGradient id="enG" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f3b0cf" stop-opacity=".55"/><stop offset="1" stop-color="#c8b6f2" stop-opacity="0"/></linearGradient></defs><path class="en-area" fill="url(#enG)"/><path class="en-line" fill="none" stroke="#f6d8a8" stroke-width="1.6" stroke-linejoin="round"/></svg><div class="en-split"></div></div>
       <div class="insights"></div>
-      <div class="hub-h">scenes</div>
-      <div class="scenes"></div>
       <div class="hub-h">devices <span class="hub-legend"><i class="esp"></i>ESP32 · real board&nbsp;&nbsp;<i></i>simulated</span></div>
       <div class="dev-grid"></div>
       <div class="hub-h">automations</div>
