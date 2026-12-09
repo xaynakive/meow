@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "author": "xaynakive",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-led", "id": "led_lamp", "top": -90, "left": 220, "attrs": { "color": "yellow", "label": "lamp" } },
+    { "type": "wokwi-led", "id": "led_fairy", "top": -90, "left": 270, "attrs": { "color": "magenta", "label": "fairy" } },
+    { "type": "wokwi-led", "id": "led_heat", "top": -90, "left": 320, "attrs": { "color": "red", "label": "heater" } },
+    { "type": "wokwi-led", "id": "led_cool", "top": -90, "left": 370, "attrs": { "color": "blue", "label": "AC" } },
+    { "type": "wokwi-resistor", "id": "r1", "top": 10, "left": 210, "rotate": 90, "attrs": { "value": "220" } },
+    { "type": "wokwi-resistor", "id": "r2", "top": 10, "left": 260, "rotate": 90, "attrs": { "value": "220" } },
+    { "type": "wokwi-resistor", "id": "r3", "top": 10, "left": 310, "rotate": 90, "attrs": { "value": "220" } },
+    { "type": "wokwi-resistor", "id": "r4", "top": 10, "left": 360, "rotate": 90, "attrs": { "value": "220" } },
+    { "type": "wokwi-servo", "id": "servo", "top": 140, "left": 230, "attrs": {} },
+    { "type": "wokwi-dht22", "id": "dht", "top": -110, "left": -130, "attrs": { "temperature": "21", "humidity": "45" } }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+
+    [ "esp:25", "r1:1", "gold", [] ],
+    [ "r1:2", "led_lamp:A", "gold", [] ],
+    [ "led_lamp:C", "esp:GND.1", "black", [] ],
+
+    [ "esp:26", "r2:1", "magenta", [] ],
+    [ "r2:2", "led_fairy:A", "magenta", [] ],
+    [ "led_fairy:C", "esp:GND.1", "black", [] ],
+
+    [ "esp:27", "r3:1", "red", [] ],
+    [ "r3:2", "led_heat:A", "red", [] ],
+    [ "led_heat:C", "esp:GND.1", "black", [] ],
+
+    [ "esp:14", "r4:1", "blue", [] ],
+    [ "r4:2", "led_cool:A", "blue", [] ],
+    [ "led_cool:C", "esp:GND.1", "black", [] ],
+
+    [ "esp:13", "servo:PWM", "orange", [] ],
+    [ "servo:V+", "esp:5V", "red", [] ],
+    [ "servo:GND", "esp:GND.2", "black", [] ],
+
+    [ "dht:VCC", "esp:3V3", "red", [] ],
+    [ "dht:SDA", "esp:15", "green", [] ],
+    [ "dht:GND", "esp:GND.2", "black", [] ]
+  ],
+  "dependencies": {}
+}
