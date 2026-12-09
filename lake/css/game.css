@@ -480,3 +480,36 @@ body.dreaming .hub-pill { opacity: 0; pointer-events: none; }
   .hub-pill { bottom: auto; top: calc(max(16px, env(safe-area-inset-top)) + 46px); left: auto; right: max(16px, env(safe-area-inset-right)); transform: none; padding: 6px 13px 6px 6px; }
   .hub-pill:hover { transform: none; } .hub-pill b { font-size: 16px; } .hub-pill .hub-orb { width: 24px; height: 24px; }
 }
+
+/* ---------------- polish pass: no dialog box, smart insights, scenes, energy */
+.dialog { display: none !important; }
+.bubble { white-space: normal; width: max-content; max-width: 240px; text-align: center; line-height: 1.35; border-radius: 16px; padding: 7px 13px; }
+.bubble.me { background: rgba(27, 23, 48, .86); color: var(--cream); border: 1px solid rgba(255, 255, 255, .14); }
+.bubble.me::after { border-top-color: rgba(27, 23, 48, .86); }
+.energy { padding: 14px 14px 12px; border-radius: 20px; background: linear-gradient(160deg, rgba(246, 216, 168, .1), rgba(200, 182, 242, .06)); border: 1px solid rgba(255, 255, 255, .07); margin-bottom: 8px; }
+.en-top { display: flex; align-items: center; gap: 10px; }
+.en-ic { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #ffd9a8, #f3b0cf); color: #5a2b48; } .en-ic svg { width: 16px; height: 16px; }
+.en-now { font: 400 12px var(--sans); color: var(--cream-dim); } .en-now b { font: 300 26px/1 var(--sans); letter-spacing: -.02em; color: var(--cream); margin-right: 2px; }
+.en-day { margin-left: auto; font: 500 11px var(--mono); color: var(--gold); letter-spacing: .04em; }
+.en-spark { display: block; width: 100%; height: 42px; margin: 8px 0 6px; }
+.en-split { display: flex; flex-wrap: wrap; gap: 4px 12px; font: 400 11px var(--sans); color: var(--cream-dim); }
+.en-split span { display: flex; align-items: center; gap: 5px; } .en-split b { color: var(--cream); font-weight: 500; }
+.en-split i { display: none; }
+.insights { display: flex; flex-direction: column; gap: 6px; margin-bottom: 20px; }
+.ins { display: flex; align-items: center; gap: 11px; padding: 10px 10px 10px 12px; border-radius: 16px; background: rgba(255, 255, 255, .045); border: 1px solid rgba(255, 255, 255, .05); animation: msgIn .4s var(--ease); }
+.ins-ic { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex: none; background: rgba(255, 255, 255, .08); } .ins-ic svg { width: 16px; height: 16px; }
+.ins.warn { background: rgba(255, 140, 170, .1); border-color: rgba(255, 140, 170, .22); } .ins.warn .ins-ic { background: rgba(255, 120, 155, .25); color: #ffd0dc; }
+.ins.info .ins-ic { background: rgba(159, 232, 255, .16); color: #c9f3ff; }
+.ins.ok .ins-ic { background: rgba(126, 240, 176, .16); color: #b8f7d4; }
+.ins-tx { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; } .ins-tx b { font: 500 13px var(--sans); } .ins-tx span { font: 400 11.5px var(--sans); color: var(--cream-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ins-act { all: unset; cursor: pointer; flex: none; padding: 7px 12px; border-radius: 999px; font: 500 12px var(--sans); background: var(--cream); color: var(--ink); }
+.ins.warn .ins-act { background: linear-gradient(135deg, #ffd0dc, #f6d8a8); }
+.ins-ok { width: 8px; height: 8px; border-radius: 50%; background: #7ef0b0; box-shadow: 0 0 10px #7ef0b0; margin-right: 6px; flex: none; }
+.scenes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 20px; }
+.scenes button { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 12px 4px 10px; border-radius: 16px; font: 500 11.5px var(--sans); text-align: center; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .06); transition: all .3s; }
+.scenes button span { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .08); transition: all .3s; } .scenes button svg { width: 17px; height: 17px; }
+.scenes button:hover { background: rgba(255, 255, 255, .1); }
+.scenes button.on { background: linear-gradient(160deg, #fff8ef, #f5e6ff); color: var(--ink); }
+.scenes button.on span { background: linear-gradient(135deg, #ffd9a8, #f3b0cf); color: #5a2b48; box-shadow: 0 0 18px rgba(255, 190, 160, .55); }
+.hub-power { color: var(--gold); }
+@media (max-aspect-ratio: 4/5) { .scenes { grid-template-columns: repeat(3, 1fr); } .hub-meta .hub-power { display: inline; } }

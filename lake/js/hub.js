@@ -38,7 +38,7 @@ export function createHub({ root, smart, ocean, command, setRadio, setTime, trac
   <div class="hub-win" role="dialog" aria-label="Ocean OS">
     <header class="hub-top glass">
       <div class="hub-brand"><span class="hub-orb"><i></i></span><b>Ocean</b><em>OS</em></div>
-      <div class="hub-meta"><span class="hub-clock"></span><span class="hub-sep"></span><span class="hub-weather"></span><span class="hub-sep"></span><span class="hub-link"><i></i><b></b></span></div>
+      <div class="hub-meta"><span class="hub-clock"></span><span class="hub-sep"></span><span class="hub-weather"></span><span class="hub-sep"></span><span class="hub-power"></span><span class="hub-sep"></span><span class="hub-link"><i></i><b></b></span></div>
       <button class="hub-x" aria-label="close">${ICON.x}</button>
     </header>
     <section class="hub-camcol">
@@ -57,6 +57,11 @@ export function createHub({ root, smart, ocean, command, setRadio, setTime, trac
       </div>
     </section>
     <section class="hub-devcol glass">
+      <div class="hub-h">ocean noticed</div>
+      <div class="energy"><div class="en-top"><span class="en-ic">${ICON.bolt}</span><span class="en-now"><b>0</b> W now</span><span class="en-day"></span></div><svg class="en-spark" viewBox="0 0 200 40" preserveAspectRatio="none"><defs><linearGradient id="enG" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f3b0cf" stop-opacity=".55"/><stop offset="1" stop-color="#c8b6f2" stop-opacity="0"/></linearGradient></defs><path class="en-area" fill="url(#enG)"/><path class="en-line" fill="none" stroke="#f6d8a8" stroke-width="1.6" stroke-linejoin="round"/></svg><div class="en-split"></div></div>
+      <div class="insights"></div>
+      <div class="hub-h">scenes</div>
+      <div class="scenes"></div>
       <div class="hub-h">devices <span class="hub-legend"><i class="esp"></i>ESP32 · real board&nbsp;&nbsp;<i></i>simulated</span></div>
       <div class="dev-grid"></div>
       <div class="hub-h">automations</div>
@@ -112,6 +117,64 @@ export function createHub({ root, smart, ocean, command, setRadio, setTime, trac
     if (st) { command('target', state.target + Number(st.dataset.t)); if (state.mode === 'off') command('mode', 'auto'); sfx('click'); renderDevices(); return; }
     const el = e.target.closest('.dev'); if (!el) return;
     DEV.find((d) => d.id === el.dataset.dev)?.tap(); sfx('click'); el.classList.add('press'); setTimeout(() => el.classList.remove('press'), 180); renderDevices();
+  });
+
+  // ---------------- energy (live watts per device, a sparkline, and today's total)
+  const WATT = { base: 140, lamp: 60, fairy: 12, porch: 9, heat: 1500, cool: 900, dish: 1200, vacuum: 35, sprinkler: 380, radio: 25 };
+  const hist = Array(80).fill(WATT.base); let kwh = 2.4 + Math.random() * 0.6;
+  function draw() {
+    const parts = [['heating', state.heating ? WATT.heat : 0], ['cooling', state.cooling ? WATT.cool : 0], ['dishwasher', state.dish === 'washing' ? WATT.dish : 0], ['sprinklers', state.sprinkler ? WATT.sprinkler : 0], ['lights', (state.lamp ? WATT.lamp : 0) + (state.fairy ? WATT.fairy : 0) + (state.porch ? WATT.porch : 0)], ['vacuum', state.vacuum !== 'docked' ? WATT.vacuum : 0], ['music', state.radio ? WATT.radio : 0], ['always on', WATT.base]];
+    const w = parts.reduce((a, [, v]) => a + v, 0);
+    hist.push(w); hist.shift(); kwh += w * 0.5 * 60 / 3.6e6; // the house runs a minute every half second
+    const max = Math.max(600, ...hist) * 1.15, pts = hist.map((v, i) => `${(i / (hist.length - 1) * 200).toFixed(1)},${(40 - v / max * 36).toFixed(1)}`);
+    $('.en-line').setAttribute('d', 'M' + pts.join('L')); $('.en-area').setAttribute('d', 'M' + pts.join('L') + 'L200,40L0,40Z');
+    $('.en-now').innerHTML = w >= 1000 ? `<b>${(w / 1000).toFixed(2)}</b> kW now` : `<b>${Math.round(w)}</b> W now`;
+    $('.en-day').textContent = `${kwh.toFixed(2)} kWh today`;
+    $('.en-split').innerHTML = parts.filter(([, v]) => v).slice(0, 4).map(([n, v]) => `<span><i style="width:${Math.max(6, v / w * 100)}%"></i>${n} <b>${v >= 1000 ? (v / 1000).toFixed(1) + ' kW' : v + ' W'}</b></span>`).join('');
+    $('.hub-power').textContent = w >= 1000 ? `${(w / 1000).toFixed(1)} kW` : `${Math.round(w)} W`;
+  }
+
+  // ---------------- Ocean noticed: live insights, each with a one-tap fix
+  const dusk = () => state.time === 'night' || state.time === 'golden';
+  function insights() {
+    const out = [];
+    if (state.doorOpen) out.push({ tone: 'warn', icon: 'door', t: 'The front door is open', s: dusk() ? 'it\'s getting dark outside' : 'letting the breeze in', a: ['close', () => command('door', 'close')] });
+    else if (!state.doorLocked && dusk()) out.push({ tone: 'warn', icon: 'unlock', t: 'Front door is unlocked', s: 'it\'s getting dark · lock up?', a: ['lock', () => command('door', 'lock')] });
+    if (smart.visitorActive()) out.push({ tone: 'info', icon: 'walk', t: 'Someone is on the path', s: 'the mail carrier', a: ['watch', () => showCam('porch')] });
+    else if (smart.parcel) out.push({ tone: 'info', icon: 'box', t: 'A package is waiting', s: 'on the porch step', a: ['see it', () => showCam('porch')] });
+    if (state.hunger < 35) out.push({ tone: 'warn', icon: 'bowl', t: `Pearl is hungry · ${Math.round(state.hunger)}%`, s: 'she keeps staring at her bowl', a: ['feed', () => command('feed', 1)] });
+    const d = state.roomTemp - state.target;
+    if (state.mode === 'off' && state.roomTemp < 18) out.push({ tone: 'warn', icon: 'temp', t: `It's chilly · ${state.roomTemp.toFixed(1)}°`, s: 'climate is off', a: ['heat to 22°', () => { command('target', 22); command('mode', 'heat'); }] });
+    else if (state.heating) out.push({ tone: 'info', icon: 'temp', t: `Warming up · ${state.roomTemp.toFixed(1)}° → ${state.target.toFixed(1)}°`, s: 'heater running' });
+    else if (state.cooling) out.push({ tone: 'info', icon: 'temp', t: `Cooling down · ${state.roomTemp.toFixed(1)}° → ${state.target.toFixed(1)}°`, s: 'AC running' });
+    if (state.lamp && state.time === 'day') out.push({ tone: 'info', icon: 'bulb', t: 'Lights on in daylight', s: 'save 60 W', a: ['turn off', () => command('lamp', false)] });
+    if (state.dish === 'done') out.push({ tone: 'info', icon: 'dish', t: 'Dishes are clean', s: 'ready to unload' });
+    if (!out.some((x) => x.tone === 'warn')) out.push({ tone: 'ok', icon: 'lock', t: state.doorLocked ? 'Home secure' : 'All good at home', s: `${state.doorLocked ? 'door locked' : 'door closed'} · ${Math.abs(d) < 0.8 ? `comfy ${state.roomTemp.toFixed(1)}°` : `${state.roomTemp.toFixed(1)}° inside`} · Pearl ${Math.round(state.hunger)}% full` });
+    return out.slice(0, 4);
+  }
+  let insightActs = [], insightKey = '';
+  function renderInsights() {
+    const list = insights(); insightActs = list.map((x) => x.a?.[1]);
+    const html = list.map((x, i) => `<div class="ins ${x.tone}"><span class="ins-ic">${ICON[x.icon] || ICON.spark}</span><span class="ins-tx"><b>${esc(x.t)}</b><span>${esc(x.s || '')}</span></span>${x.a ? `<button class="ins-act" data-ins="${i}">${esc(x.a[0])}</button>` : x.tone === 'ok' ? '<i class="ins-ok"></i>' : ''}</div>`).join('');
+    if (html !== insightKey) { insightKey = html; $('.insights').innerHTML = html; }
+  }
+  $('.insights').addEventListener('click', (e) => { const b = e.target.closest('[data-ins]'); if (!b) return; insightActs[+b.dataset.ins]?.(); sfx('click'); renderInsights(); renderDevices(); });
+
+  // ---------------- scenes: many devices, one tap
+  const SCENES = [
+    { id: 'morning', name: 'Morning', icon: 'spark', line: 'good morning ✧ door unlocked, cozy 21°, porch light off.', run: [['lamp', true], ['fairy', false], ['porch', false], ['door', 'unlock'], ['target', 21], ['mode', 'auto']] },
+    { id: 'focus', name: 'Focus', icon: 'bulb', line: 'focus mode. bright light, soft music, 22°. you\'ve got this.', run: [['lamp', true], ['fairy', false], ['radio', true], ['target', 22], ['mode', 'auto']] },
+    { id: 'movie', name: 'Movie night', icon: 'note', line: 'movie night ♡ lights down, fairy lights on, warm and locked in.', run: [['lamp', false], ['fairy', true], ['radio', false], ['door', 'lock'], ['target', 23], ['mode', 'heat']] },
+    { id: 'away', name: 'Away', icon: 'lock', line: 'away mode. everything off, door locked, the vacuum will tidy up.', run: [['lamp', false], ['fairy', false], ['radio', false], ['mode', 'off'], ['door', 'lock'], ['porch', true], ['vacuum', true]] },
+    { id: 'night', name: 'Goodnight', icon: 'lantern', line: 'goodnight, Xayna ♡ locked up, dishes running, porch light on.', run: [['lamp', false], ['fairy', false], ['radio', false], ['door', 'lock'], ['porch', true], ['dishwasher', true], ['target', 20], ['mode', 'auto']] },
+  ];
+  $('.scenes').innerHTML = SCENES.map((x) => `<button data-scene="${x.id}"><span>${ICON[x.icon]}</span>${esc(x.name)}</button>`).join('');
+  $('.scenes').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-scene]'); if (!b) return;
+    const sc = SCENES.find((x) => x.id === b.dataset.scene);
+    root.querySelectorAll('.scenes button').forEach((x) => x.classList.toggle('on', x === b));
+    sc.run.forEach(([d, v], i) => setTimeout(() => { if (d === 'radio') setRadio(v); else if (!(d === 'dishwasher' && state.dish === 'washing') && !(d === 'vacuum' && state.vacuum !== 'docked')) command(d, v); renderDevices(); }, i * 140));
+    sfx('open'); notify({ icon: 'spark', text: `Scene · ${sc.name}` }); message({ from: 'ocean', text: sc.line }); ocean.speak?.(sc.line);
   });
 
   // ---------------- automations
@@ -209,6 +272,7 @@ export function createHub({ root, smart, ocean, command, setRadio, setTime, trac
     $('.cam-time').textContent = `${new Date().toLocaleDateString([], { day: '2-digit', month: 'short' })} · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
     const mo = smart.motion(); $('.cam-motion').innerHTML = mo.length ? `<i></i>motion · ${esc(mo.join(' · '))}` : '';
     view.classList.toggle('night', state.time === 'night' && !(smart.interior() && state.lamp));
+    draw(); renderInsights();
     if (++tick % 2 === 0) renderDevices();
   }, 500);
 
@@ -217,7 +281,7 @@ export function createHub({ root, smart, ocean, command, setRadio, setTime, trac
     thinking(v) { thinking = v; renderChat(); },
     open(which) {
       open = true; root.classList.remove('hidden'); requestAnimationFrame(() => root.classList.add('on'));
-      renderDevices(); renderDay(); renderAutos(); renderChat();
+      renderDevices(); renderDay(); renderAutos(); renderChat(); renderInsights();
       if (which === 'chat') sideTab('ocean'); else if (which === 'log') sideTab('log'); else if (which === 'feed') sideTab('feed');
     },
     close() { open = false; root.classList.remove('on'); setTimeout(() => { if (!open) root.classList.add('hidden'); }, 420); },

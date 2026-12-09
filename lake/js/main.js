@@ -181,12 +181,9 @@ const cat = { pos: V3(-5, F, 2.5), face: 0, speed: 0, path: null, timer: 2, lift
 const audio = createAudio();
 let dTimer, tTimer;
 function say(text, ms = 4200, who = 'Xayna') {
-  const box = $('dialog'), el = $('dialog-text');
-  $('dialog-name').textContent = who; box.classList.toggle('is-ocean', who === 'Ocean'); box.classList.remove('hidden');
-  clearInterval(tTimer); clearTimeout(dTimer); let i = 0; el.textContent = '';
-  tTimer = setInterval(() => { el.textContent = text.slice(0, ++i); if (i >= text.length) clearInterval(tTimer); }, 22);
-  dTimer = setTimeout(() => box.classList.add('hidden'), ms + text.length * 22);
-  if (who === 'Ocean') pet.talk(Math.min(5, 1 + text.length * 0.05));
+  // no dialog box: short speech bubbles over whoever is talking
+  const secs = Math.min(6, 1.6 + text.length * 0.045) * (ms / 4200 > 1.2 ? 1.2 : 1);
+  if (who === 'Ocean') { ocBubble(text, secs); pet.talk(Math.min(5, 1 + text.length * 0.05)); } else { meBubbleText = text; meBubbleT = secs; }
 }
 let toT; function toast(t) { const el = $('toast'); el.textContent = t; el.classList.remove('hidden'); clearTimeout(toT); toT = setTimeout(() => el.classList.add('hidden'), 1600); }
 
@@ -326,11 +323,10 @@ function ocRoutine() {
   if (r < 0.22) ocBusy('patrol', V3(-7 + Math.random() * 14, F, -5 + Math.random() * 10), 2);
   else if (r < 0.4) ocBusy('water', devices.plant.pos);
   else if (r < 0.55) ocBusy('charge', devices.dock.pos);
-  else if (r < 0.68) ocBusy('mischief', devices.fairy.pos);
   else if (r < 0.85) ocBusy('pearl', cat.pos.clone().add(V3(0.5, 0, 0.5)), 3);
   else ocBusy('brain', devices.brain.pos, 2.5);
 }
-let ocBubbleText = '', ocBubbleT = 0, catBubbleText = '', catBubbleT = 0;
+let ocBubbleText = '', ocBubbleT = 0, catBubbleText = '', catBubbleT = 0, meBubbleText = '', meBubbleT = 0;
 const ocBubble = (t, s = 2) => { ocBubbleText = t; ocBubbleT = s; };
 const catBubble = (t, s = 2) => { catBubbleText = t; catBubbleT = s; };
 const drops = [];
@@ -409,7 +405,10 @@ oceanAI = createOcean({
   onState: (s) => { os?.oceanState(s); phone?.voice(s); if (s.status === 'thinking…') { ocBubble('thinking… ✧', 6); hub?.thinking(true); } else if (s.status?.startsWith('hearing:')) toast(s.status.slice(9).trim()); else if (s.status === "I'm listening…") ocBubble('listening ♡', 9); $('b-mic').classList.toggle('live', !!(s.listening || s.wakeOn)); if (/blocked|needs/.test(s.status || '')) toast(s.status.includes('blocked') ? 'microphone blocked here. it works on your live site' : s.status); },
 });
 os = createOS({ root: $('os'), api: { close: closeOS, sfx: (n) => audio.sfx[n]?.(), snapshot: () => { renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.85); }, setRadio, nextTrack: () => audio.nextTrack(), prevTrack: () => audio.prevTrack(), trackName: () => audio.trackName, setTime: (t) => setTime(t), ocean: oceanAI, onTheme: () => {} } });
-game = createGame({ scene, camera, renderer, audio, heightAt, F, hud: $('hud'), say, bubble: (t) => ocBubble(t, 3), openPhone: (w) => openPhone(w) });
+// the pearls/requests game layer is switched off: the house itself is the experience
+const GAME_ON = false;
+game = GAME_ON ? createGame({ scene, camera, renderer, audio, heightAt, F, hud: $('hud'), say, bubble: (t) => ocBubble(t, 3), openPhone: (w) => openPhone(w) })
+  : { event() {}, update() {}, announce() {}, reset() {}, onChange() {}, memories: [], today: { list: [], done: [], date: '' }, pearls: 0, memoriesOn: false, off: true };
 phone = createPhone({ root: $('phone'), ocean: oceanAI, game, command: (d, v) => oceanDo(d, v), setRadio: (v) => oceanDo('radio', v), setTime: (t) => setTime(t), trackName: () => audio.trackName, sfx: (n) => audio.sfx[n]?.(), onClose: () => closePhone() });
 hub = createHub({ root: $('hub'), smart, ocean: oceanAI, command: (d, v) => { audio.init(); command(d, v); game.event({ type: 'cmd', device: d, value: v }); if (d === 'feed') audio.sfx.feed(); }, setRadio, setTime: (t) => setTime(t), trackName: () => audio.trackName, sfx: (n) => audio.sfx[n]?.(), onClose: () => closeHub(), onOpen: (w) => openHub(w) });
 function setRadio(on) { audio.init(); audio.setRadio(on); set({ radio: on }); note(on ? `record: playing "${audio.trackName}"` : 'record: paused'); }
@@ -436,20 +435,19 @@ function startPlay() {
   audio.init(); audio.setEnabled($('opt-sound').checked);
   $('title').classList.add('gone'); setTimeout(() => $('title').classList.add('hidden'), 1200);
   $('hud').classList.remove('hidden'); mode = 'play'; snap = 1; connect();
-  setTimeout(() => say(`hi Xayna ♡ I'm Ocean. I run the house, just ask. or tap your phone up there.`, 5000, 'Ocean'), 1200);
-  setTimeout(() => game.announce(), 8200);
+  setTimeout(() => say('welcome home, Xayna ♡', 3000, 'Ocean'), 1200);
 }
 $('play').addEventListener('click', startPlay);
 function pause() { mode = 'pause'; $('pause').classList.remove('hidden'); }
 function resume() { $('pause').classList.add('hidden'); mode = 'play'; }
 $('b-menu').addEventListener('click', () => { if (mode === 'play') pause(); });
-$('b-os').addEventListener('click', () => openHub('chat'));
+// (the old phone button is gone: Ocean OS lives in the pill at the bottom)
 $('b-hub').addEventListener('click', () => (mode === 'hub' ? closeHub() : openHub()));
 const CAM_MODES = ['adventure', 'dollhouse', 'dream'], CAM_LABEL = { adventure: 'adventure view · follows you', dollhouse: 'dollhouse view · all four rooms', dream: 'dream view · just watch' };
 $('b-cam').addEventListener('click', () => { if (mode !== 'play') return; camMode = CAM_MODES[(CAM_MODES.indexOf(camMode) + 1) % 3]; toast(CAM_LABEL[camMode]); document.body.classList.toggle('dreaming', camMode === 'dream'); audio.sfx.ui(); });
 $('b-mic').addEventListener('click', () => { if (mode !== 'play' && mode !== 'phone') return; audio.init(); if (!oceanAI.supported) { toast('voice works in Chrome or Safari on your live site'); return; } oceanAI.talk(); toast(oceanAI.ai ? 'listening… say anything' : 'listening… say "lights on"'); });
 $('resume').addEventListener('click', resume);
-$('fresh').addEventListener('click', () => { game.reset(); toast('fresh start ✧ 12 memories hidden again'); resume(); });
+$('fresh').addEventListener('click', () => { try { localStorage.removeItem('meow-home'); localStorage.removeItem('meow-autos'); } catch { /* */ } location.reload(); });
 $('opt-sound').addEventListener('change', (e) => audio.setEnabled(e.target.checked));
 $('opt-ocean').addEventListener('change', (e) => { oceanAI.setWake(e.target.checked); if (e.target.checked && !oceanAI.supported) { toast('voice needs Chrome, Edge or Safari'); e.target.checked = false; } });
 $('use-btn').addEventListener('click', () => { if (mode === 'play' && target) target.use(); });
@@ -573,7 +571,8 @@ function frame(now) {
   kibble.visible = state.hunger > 35;
 
   // ---- little lives: bubbles, water drops, dock glow, Ocean's brain LEDs, butterflies, mist, fish
-  ocBubbleT -= dt; catBubbleT -= dt;
+  ocBubbleT -= dt; catBubbleT -= dt; meBubbleT -= dt;
+  place3D($('me-bubble'), me.pos, 2.05, mode === 'play' && meBubbleT > 0 ? meBubbleText : '');
   place3D($('bubble'), oc.pos, pet.height + 0.25, mode === 'play' && ocBubbleT > 0 ? ocBubbleText : '');
   const catText = catBubbleT > 0 ? catBubbleText : (me.inside && catSleep ? 'zzz' : me.inside && hungry && !cat.path?.length ? 'meow?' : '');
   place3D($('cat-bubble'), cat.pos, 0.6, mode === 'play' && me.inside ? catText : '');
@@ -655,7 +654,7 @@ function frame(now) {
 
   // ---- mood lines + HUD
   const m = mood(CAT);
-  if (mode === 'play' && m.key !== moodKey) { moodKey = m.key; if (m.line && now - moodSaid > 15000) { moodSaid = now; say(m.line, 4000, 'Ocean'); } }
+  void m; void moodSaid;
   $('chip-time').textContent = TIME_LABEL[state.time];
   $('chip-season').textContent = state.season;
   $('chip-temp').textContent = `${state.roomTemp.toFixed(1)}°${state.heating ? ' · heating' : state.cooling ? ' · cooling' : ''}`;

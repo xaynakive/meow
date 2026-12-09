@@ -17,7 +17,7 @@ export function createPhone({ root, ocean, game, command, setRadio, setTime, tra
   <div class="ph-sheet" role="dialog" aria-label="Xayna's phone">
     <header class="ph-top"><span class="ph-clock"></span><span class="ph-net"><i></i><b></b></span><button class="ph-x" aria-label="close">${I.x}</button></header>
     <div class="ph-hero"><div class="ph-orb"><i></i></div><div><div class="ph-name">Ocean</div><div class="ph-sub">your house, listening</div></div></div>
-    <nav class="ph-tabs"><button data-tab="chat" class="on">Ocean</button><button data-tab="home">Home</button><button data-tab="today">Today</button>${game?.memoriesOn ? '<button data-tab="scrap">Scrapbook</button>' : ''}</nav>
+    <nav class="ph-tabs"><button data-tab="chat" class="on">Ocean</button><button data-tab="home">Home</button>${game && !game.off ? '<button data-tab="today">Today</button>' : ''}${game?.memoriesOn ? '<button data-tab="scrap">Scrapbook</button>' : ''}</nav>
     <section class="ph-chat">
       <div class="ph-log"></div>
       <div class="ph-chips"><button>lights on</button><button>make it warmer</button><button>feed Pearl</button><button>play music</button><button>make it night</button></div>

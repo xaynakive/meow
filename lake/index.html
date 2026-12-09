@@ -35,11 +35,11 @@
     <div class="corner">
       <button id="b-cam" class="round-btn" aria-label="change camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h2l1.5-2h4l1.5 2h2A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.4"/></svg></button>
       <button id="b-mic" class="round-btn" aria-label="talk to Ocean"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
-      <button id="b-os" class="round-btn" aria-label="talk to Ocean on your phone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.8" width="10" height="18.4" rx="2.6"/><path d="M10.5 5.6h3"/><path d="M12 15.6c-1.3-.9-2.2-1.6-2.2-2.5 0-.6.5-1.1 1.1-1.1.5 0 .9.3 1.1.7.2-.4.6-.7 1.1-.7.6 0 1.1.5 1.1 1.1 0 .9-.9 1.6-2.2 2.5z"/></svg></button>
       <button id="b-menu" class="round-btn" aria-label="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 8h10M18 8h2M4 16h2M10 16h10"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/></svg></button>
     </div>
     <div id="bubble" class="bubble hidden"></div>
     <div id="cat-bubble" class="bubble cat hidden"></div>
+    <div id="me-bubble" class="bubble me hidden"></div>
     <button id="use-btn" class="use-btn hidden"><span class="use-hand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l1.6 4.9 4.9 1.6-4.9 1.6L12 16.5l-1.6-4.9L5.5 10l4.9-1.6z"/><path d="M18.5 16.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg></span><span id="use-text">use</span></button>
     <div id="dialog" class="dialog hidden">
       <div class="dialog-name" id="dialog-name">Pearl</div>
@@ -78,7 +78,7 @@
                 <label class="pcheck"><input type="checkbox" id="opt-ocean"><span>always listen for "hey Ocean"</span></label>
       </div>
       <button id="resume" class="play-btn small"><span>back home</span><i class="tri"></i></button>
-      <button id="fresh" class="fresh-btn">start fresh: new requests, memories hidden again</button>
+      <button id="fresh" class="fresh-btn">reset the house to its defaults</button>
     </div>
   </div>
 
