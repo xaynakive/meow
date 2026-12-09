@@ -4,73 +4,90 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>meow home</title>
-  <meta name="description" content="A cozy pixel smart home in Switzerland, ruled by a cat. Part of luvr.io.">
-  <meta name="theme-color" content="#bfe3d6">
+  <meta name="description" content="A cozy 3D pixel smart home on a cliff above a Swiss lake, ruled by a cat. IoT semester project, part of luvr.io.">
+  <meta name="theme-color" content="#1c1530">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Nunito:wght@400;600;700;800&family=Pixelify+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/game.css">
   <link rel="stylesheet" href="css/os.css">
-  <script type="importmap">
-    { "imports": { "three": "./vendor/three.module.min.js" } }
-  </script>
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
   <!-- mqtt.js 5 (browser build). If it can't load, the house runs in demo mode. -->
   <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js" defer></script>
 </head>
 <body>
   <div id="stage"></div>
+  <div class="fx-vignette" aria-hidden="true"></div>
+  <div class="fx-grain" aria-hidden="true"></div>
+  <div id="fade" class="fade" aria-hidden="true"></div>
 
   <div id="hud" class="hidden">
-    <div id="chip" class="chip">
-      <span id="chip-time">golden hour</span><span class="chip-sep">·</span>
-      <span id="chip-season">spring</span><span class="chip-sep">·</span>
-      <span id="chip-temp">21.0°</span>
-      <span class="chip-dot" id="chip-mqtt" title="MQTT"></span>
+    <div id="chip" class="chip glass">
+      <span class="ic" id="chip-time-ic"></span><span id="chip-time"></span><i class="sep"></i>
+      <span class="ic" id="chip-season-ic"></span><span id="chip-season"></span><i class="sep"></i>
+      <span class="ic" id="chip-temp-ic"></span><span id="chip-temp"></span>
+      <span class="chip-dot" id="chip-mqtt" title="MQTT link"></span>
     </div>
     <div class="corner">
-      <button id="b-os" class="round-btn" aria-label="open meow OS">📱</button>
-      <button id="b-menu" class="round-btn" aria-label="settings">⚙</button>
+      <button id="b-os" class="round glass" aria-label="open meow OS">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="5" width="15" height="10.5" rx="1.5"/><path d="M2.5 19h19"/></svg>
+      </button>
+      <button id="b-menu" class="round glass" aria-label="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>
+      </button>
     </div>
+    <nav class="places glass" aria-label="go to">
+      <span class="places-label">go to</span>
+      <button data-place="garden">Garden</button>
+      <button data-place="living">Living room</button>
+      <button data-place="studio">Studio</button>
+      <button data-place="cliff">Sunset cliff</button>
+    </nav>
     <div id="bubble" class="bubble hidden"></div>
     <div id="cat-bubble" class="bubble cat hidden"></div>
-    <button id="use-btn" class="use-btn hidden"><span class="use-hand">✋</span><span id="use-text">use</span></button>
-    <div id="dialog" class="dialog hidden">
+    <button id="use-btn" class="use-btn hidden">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V6a1.5 1.5 0 0 1 3 0v5M11 10.5V4.5a1.5 1.5 0 0 1 3 0v6M14 10.5V6a1.5 1.5 0 0 1 3 0v7c0 4-2.5 7-6 7-3 0-4.5-1.5-6-4l-1.6-2.8a1.4 1.4 0 0 1 2.4-1.4L8 13"/></svg>
+      <span id="use-text">use</span>
+    </button>
+    <div id="dialog" class="dialog glass hidden">
       <div class="dialog-name" id="dialog-name">Pearl</div>
       <div class="dialog-text" id="dialog-text"></div>
     </div>
-    <div id="toast" class="toast hidden"></div>
+    <div id="toast" class="toast glass hidden"></div>
     <div id="stick" class="stick" aria-label="joystick"><div id="stick-knob" class="stick-knob"></div></div>
   </div>
 
   <div id="title" class="title">
-    <div class="title-card">
-      <div class="title-logo">meow<span>home</span></div>
-      <div class="title-sub">a cozy smart home in Switzerland, ruled by a cat</div>
-      <button id="play" class="play-btn"><i class="tri"></i>play</button>
-      <div class="title-hint">drag the circle or tap where you want to go · tap things to use them</div>
+    <div class="lbar top"></div>
+    <div class="lbar bottom"></div>
+    <div class="title-inner">
+      <div class="eyebrow">a smart home, ruled by a cat</div>
+      <h1 class="title-logo">meow <em>home</em></h1>
+      <button id="play" class="pill">enter</button>
+      <div class="title-hint">drag the circle or tap where to go · tap things to use them</div>
     </div>
-    <div class="title-foot">a little piece of luvr.io ♡</div>
+    <div class="title-foot">IoT semester project · luvr.io</div>
   </div>
 
   <div id="pause" class="pause hidden">
-    <div class="pause-card">
-      <div class="pause-title">settings</div>
+    <div class="pause-card glass">
+      <div class="pause-title">Settings</div>
       <div class="howto">
-        <div><b>walk</b> drag the circle, or tap the floor</div>
-        <div><b>use</b> tap a thing, or the big ✋ button</div>
-        <div><b>meow OS</b> the laptop, the phone, or 📱</div>
+        <div><b>walk</b><span>drag the circle, tap the ground, or WASD</span></div>
+        <div><b>use</b><span>tap a thing, or the use button</span></div>
+        <div><b>travel</b><span>the "go to" buttons jump between places</span></div>
+        <div><b>meow OS</b><span>the laptop, the phone, or the laptop button</span></div>
       </div>
       <div class="pause-row">
-        <label class="pcheck"><input type="checkbox" id="opt-sound" checked><span>sound</span></label>
-        <label class="pcheck"><input type="checkbox" id="opt-pixel" checked><span>pixel look</span></label>
-        <label class="pcheck"><input type="checkbox" id="opt-ocean"><span>"hey Ocean"</span></label>
+        <label class="tog"><input type="checkbox" id="opt-sound" checked><span>sound</span></label>
+        <label class="tog"><input type="checkbox" id="opt-pixel" checked><span>pixel look</span></label>
+        <label class="tog"><input type="checkbox" id="opt-ocean"><span>"hey Ocean"</span></label>
       </div>
-      <button id="resume" class="play-btn small"><i class="tri"></i>back home</button>
+      <button id="resume" class="pill">back home</button>
     </div>
   </div>
 
   <div id="os" class="os hidden" aria-hidden="true"></div>
-
   <script type="module" src="js/main.js"></script>
 </body>
 </html>
