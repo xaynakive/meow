@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>meow home · Ocean OS</title>
+  <meta name="claude:search" content="A cozy 3D world: a cottage on a Swiss lake at sunset, with a valley, mountains and a forest. Walk as Xayna with Ocean, a little robot hamster who runs the smart home: lights, fairy lights, heater, AC, music and feeding the cat. Calm, cinematic, like a small explorable diorama.">
+  <meta name="description" content="A cozy pixel smart home on a Swiss cliff by a lake, ruled by a cat. Part of luvr.io.">
+  <meta name="theme-color" content="#1b1730">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/game.css">
+  <link rel="stylesheet" href="css/os.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.min.js" } }
+  </script>
+  <!-- mqtt.js 5 (browser build). If it can't load, the house runs in demo mode. -->
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js" defer></script>
+</head>
+<body>
+  <div id="stage"></div>
+  <div id="hero" class="hero hidden" aria-hidden="true"><i class="hero-shadow"></i><img alt=""></div>
+  <!-- cinematic layer: light, vignette, film grain -->
+  <div class="grade" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <div id="hud" class="hidden">
+    <div id="chip" class="chip">
+      <span id="chip-time">golden hour</span><span class="chip-sep">·</span>
+      <span id="chip-season">spring</span><span class="chip-sep">·</span>
+      <span id="chip-temp">21.0°</span>
+      <span class="chip-dot" id="chip-mqtt" title="MQTT"></span>
+    </div>
+    <div class="corner">
+      <button id="b-cam" class="round-btn" aria-label="change camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h2l1.5-2h4l1.5 2h2A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.4"/></svg></button>
+      <button id="b-mic" class="round-btn" aria-label="talk to Ocean"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
+      <button id="b-menu" class="round-btn" aria-label="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 8h10M18 8h2M4 16h2M10 16h10"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/></svg></button>
+    </div>
+    <div id="bubble" class="bubble hidden"></div>
+    <div id="cat-bubble" class="bubble cat hidden"></div>
+    <div id="me-bubble" class="bubble me hidden"></div>
+    <button id="use-btn" class="use-btn hidden"><span class="use-hand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l1.6 4.9 4.9 1.6-4.9 1.6L12 16.5l-1.6-4.9L5.5 10l4.9-1.6z"/><path d="M18.5 16.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg></span><span id="use-text">use</span></button>
+    <div id="dialog" class="dialog hidden">
+      <div class="dialog-name" id="dialog-name">Pearl</div>
+      <div class="dialog-text" id="dialog-text"></div>
+    </div>
+    <div id="toast" class="toast hidden"></div>
+    <button id="b-hub" class="hub-pill" aria-label="open Ocean OS"><span class="hub-orb"><i></i></span><b>Ocean</b><em>OS</em><span class="hub-pill-dot"></span></button>
+    <div id="stick" class="stick" aria-label="joystick"><div id="stick-knob" class="stick-knob"></div></div>
+  </div>
+
+  <div id="title" class="title">
+    <div class="lb lb-top"></div>
+    <div class="lb lb-bottom"></div>
+    <div class="title-card">
+      <div class="title-kicker">luvr.io <i>·</i> a cottage on the lake<span class="wide"> in switzerland</span></div>
+      <h1 class="title-logo">meow <em>home</em></h1>
+      <p class="title-sub">xayna lives by the lake with Ocean, <br>a little robot hamster who runs the house.</p>
+      <button id="play" class="play-btn"><span>enter</span><i class="tri"></i></button>
+      <div class="title-hint">tap to walk · drag to look around · tap things to use them</div>
+    </div>
+    <div class="title-foot">a little piece of luvr.io</div>
+  </div>
+
+  <div id="pause" class="pause hidden">
+    <div class="pause-card">
+      <div class="pause-title">settings</div>
+      <div class="howto">
+        <div><b>walk</b> drag the circle, tap where to go, or WASD</div>
+        <div><b>look</b> drag anywhere on the world</div>
+        <div><b>use</b> tap a thing, or the button that appears next to it</div>
+        <div><b>Ocean</b> tap her, the phone, or the mic, and just ask</div>
+        <div><b>views</b> the camera button: adventure, dollhouse, dream</div>
+      </div>
+      <div class="pause-row">
+        <label class="pcheck"><input type="checkbox" id="opt-sound" checked><span>sound</span></label>
+                <label class="pcheck"><input type="checkbox" id="opt-ocean"><span>always listen for "hey Ocean"</span></label>
+      </div>
+      <button id="resume" class="play-btn small"><span>back home</span><i class="tri"></i></button>
+      <button id="fresh" class="fresh-btn">reset the house to its defaults</button>
+    </div>
+  </div>
+
+  <div id="os" class="os hidden" aria-hidden="true"></div>
+  <div id="phone" class="phone hidden"></div>
+  <div id="hub" class="hub hidden"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
