@@ -1,0 +1,99 @@
+{
+ "classes": [
+  "brushing",
+  "hungry",
+  "alone"
+ ],
+ "clips": [
+  {
+   "file": "meows/B_CAN01_EU_FN_GIA01_307.wav",
+   "true": "brushing",
+   "cat": "CAN01",
+   "probs": [
+    0.8583,
+    0.1416,
+    0.0001
+   ]
+  },
+  {
+   "file": "meows/B_CAN01_EU_FN_GIA01_104.wav",
+   "true": "brushing",
+   "cat": "CAN01",
+   "probs": [
+    0.5776,
+    0.4198,
+    0.0025
+   ]
+  },
+  {
+   "file": "meows/B_WHO01_MC_FI_SIM01_301.wav",
+   "true": "brushing",
+   "cat": "WHO01",
+   "probs": [
+    0.2459,
+    0.2101,
+    0.544
+   ]
+  },
+  {
+   "file": "meows/F_MIN01_EU_FN_BEN01_104.wav",
+   "true": "hungry",
+   "cat": "MIN01",
+   "probs": [
+    0.3904,
+    0.4408,
+    0.1688
+   ]
+  },
+  {
+   "file": "meows/F_BAC01_MC_MN_SIM01_103.wav",
+   "true": "hungry",
+   "cat": "BAC01",
+   "probs": [
+    0.2085,
+    0.7342,
+    0.0573
+   ]
+  },
+  {
+   "file": "meows/F_SPI01_EU_MN_NAI01_301.wav",
+   "true": "hungry",
+   "cat": "SPI01",
+   "probs": [
+    0.2529,
+    0.2779,
+    0.4692
+   ]
+  },
+  {
+   "file": "meows/I_DAK01_MC_FN_SIM01_305.wav",
+   "true": "alone",
+   "cat": "DAK01",
+   "probs": [
+    0.0696,
+    0.1035,
+    0.8269
+   ]
+  },
+  {
+   "file": "meows/I_CLE01_EU_FN_FER01_117.wav",
+   "true": "alone",
+   "cat": "CLE01",
+   "probs": [
+    0.2313,
+    0.3372,
+    0.4315
+   ]
+  },
+  {
+   "file": "meows/I_BLE01_EU_FN_DEL01_216.wav",
+   "true": "alone",
+   "cat": "BLE01",
+   "probs": [
+    0.5015,
+    0.422,
+    0.0765
+   ]
+  }
+ ]
+}

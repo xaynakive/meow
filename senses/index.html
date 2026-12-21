@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pearl's senses · Meow Home</title>
+<meta name="claude:search" content="A Meow Home demo where Ocean, the house assistant, uses two trained models: a smart cat flap that recognises the resident cat Pearl from a door-camera photo in the browser, and a meow translator that guesses whether a cat is hungry, alone or being brushed. Dusky navy and golden-hour look with live model scores.">
+<style>
+@font-face{font-family:Allo;src:url(AlloVariable.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--bg:#0b1024;--panel:#121a38;--line:#24305e;--ink:#eef0ff;--soft:#a3abd6;--gold:#ffc46b;--rose:#ff8fab;--good:#56d6a0;--bad:#ff6b81;--blue:#7aa2ff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(120% 70% at 50% -10%,#3a2e5e 0%,#151b3d 45%,var(--bg) 80%);color:var(--ink);font:16px/1.55 Allo,system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{max-width:1240px;margin:0 auto;padding:40px 20px 8px}
+header p.k{margin:0;color:var(--gold);font-weight:600}
+header h1{margin:4px 0 6px;font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:750}
+header p.l{margin:0;color:var(--soft);max-width:62ch}
+</style>
+<header>
+  <p class="k">Meow Home · Ocean</p>
+  <h1>Pearl's senses</h1>
+  <p class="l">Ocean now has eyes at the cat flap and ears for meows. Both run on models trained for this project: pick a visitor or a meow and watch Ocean decide.</p>
+</header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:20px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid var(--line);border-radius:22px;padding:18px;backdrop-filter:blur(8px)}
+.card h2{margin:0 0 2px;font-size:22px}
+.card .sub{margin:0 0 14px;color:var(--soft);font-size:14px}
+.door{position:relative;aspect-ratio:4/3;border-radius:16px;overflow:hidden;background:#05070f;border:1px solid var(--line)}
+.door img{width:100%;height:100%;object-fit:cover;display:block;transition:filter .4s}
+.door .scan{position:absolute;left:0;right:0;height:3px;top:0;background:linear-gradient(90deg,transparent,var(--blue),transparent);box-shadow:0 0 18px var(--blue);opacity:0}
+.door.busy .scan{opacity:1;animation:scan 1s ease-in-out infinite alternate}
+@keyframes scan{to{top:calc(100% - 3px)}}
+.door .rec{position:absolute;top:12px;left:12px;font-size:12px;background:rgba(0,0,0,.55);padding:4px 9px;border-radius:99px}
+.door .rec::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--bad);margin-right:6px;animation:blink 1.4s infinite}
+@keyframes blink{50%{opacity:.2}}
+.verdict{position:absolute;left:0;right:0;bottom:0;padding:14px 16px;font-weight:650;font-size:18px;transform:translateY(100%);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.verdict.show{transform:none}
+.verdict.ok{background:linear-gradient(0deg,rgba(28,120,86,.95),rgba(28,120,86,.75))}
+.verdict.no{background:linear-gradient(0deg,rgba(160,40,62,.95),rgba(160,40,62,.75))}
+.verdict small{display:block;font-weight:400;font-size:13px;opacity:.85}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 4px;scroll-snap-type:x mandatory}
+.strip button{flex:none;width:64px;height:64px;padding:0;border-radius:12px;overflow:hidden;border:2px solid transparent;background:none;scroll-snap-align:start}
+.strip button[aria-pressed=true]{border-color:var(--gold)}
+.strip img{width:100%;height:100%;object-fit:cover;display:block}
+.strip label{flex:none;width:64px;height:64px;border-radius:12px;border:1.5px dashed var(--soft);display:grid;place-items:center;font-size:12px;color:var(--soft);text-align:center;cursor:pointer}
+.bars{display:grid;gap:7px;margin-top:12px}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3.2em;align-items:center;gap:10px;font-size:14px}
+.bar i{display:block;height:10px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar i b{display:block;height:100%;width:0;border-radius:99px;background:var(--blue);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.bar.top i b{background:var(--gold)}
+.bar span:last-child{text-align:right;color:var(--soft);font-variant-numeric:tabular-nums}
+</style>
+<main>
+  <section class="card" aria-labelledby="flap-h">
+    <h2 id="flap-h">Smart cat flap</h2>
+    <p class="sub">The flap opens only for Pearl, our Ragdoll. A MobileNetV2 CNN, fine-tuned on Oxford-IIIT Pet, runs right here in your browser.</p>
+    <div class="door" id="door"><img id="frame" alt="Door camera frame"><span class="rec">door cam</span><div class="scan"></div><div class="verdict" id="verdict" aria-live="polite"></div></div>
+    <div class="strip" id="strip" aria-label="Visitors"></div>
+    <div class="bars" id="cvbars"></div>
+  </section>
+
+  <section class="card" aria-labelledby="meow-h">
+    <h2 id="meow-h">Meow translator</h2>
+    <p class="sub">Play a meow. A CNN on mel spectrograms guesses the situation. Each score here was made while that cat was left out of training, so the model is hearing it for the first time.</p>
+    <div id="clips" class="clips"></div>
+    <div class="bars" id="dlbars"></div>
+  </section>
+</main>
+
+<style>
+.clips{display:grid;gap:8px}
+.clip{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 10px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.03);text-align:left;width:100%}
+.clip[aria-pressed=true]{border-color:var(--rose);background:rgba(255,143,171,.08)}
+.clip .play{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);font-size:15px}
+.clip .t{font-size:14px}
+.clip .t small{display:block;color:var(--soft);font-size:12.5px}
+.tag{font-size:12.5px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.tag.hit{border-color:var(--good);color:var(--good)}
+.tag.miss{border-color:var(--bad);color:var(--bad)}
+.ocean{max-width:1240px;margin:0 auto;padding:0 20px 20px}
+.ocean .card{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start}
+.orb{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#9ad1ff 35%,#4b6cff 70%,#2a2f8f);box-shadow:0 0 30px rgba(122,162,255,.55);animation:float 4s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-4px)}}
+#log{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:190px;overflow:auto}
+#log li{font-size:15px}
+#log li time{color:var(--soft);font-size:12px;margin-right:8px;font-variant-numeric:tabular-nums}
+</style>
+<section class="ocean" aria-labelledby="ocean-h">
+  <div class="card">
+    <div class="orb" aria-hidden="true"></div>
+    <div><h2 id="ocean-h" style="margin:0 0 6px;font-size:18px">Ocean</h2><ul id="log" aria-live="polite"></ul></div>
+  </div>
+</section>
+
+<style>
+.stats{max-width:1240px;margin:0 auto;padding:0 20px 48px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{border-top:1px solid var(--line);padding-top:10px}
+.stat b{display:block;font-size:30px;color:var(--gold);font-weight:700;line-height:1.1}
+.stat span{font-size:13px;color:var(--soft)}
+footer{max-width:1240px;margin:0 auto;padding:0 20px 40px;color:var(--soft);font-size:12.5px}
+footer a{color:var(--soft)}
+</style>
+<section class="stats" aria-label="Model results">
+  <div class="stat"><b>86.0%</b><span>cat flap accuracy on 420 unseen test photos, 13 classes</span></div>
+  <div class="stat"><b>98.7%</b><span>of other cats and dogs kept out at the door</span></div>
+  <div class="stat"><b>55.4%</b><span>meow translator on cats it never heard (guessing scores 33%)</span></div>
+  <div class="stat"><b>440</b><span>real meows from 21 cats behind the translator</span></div>
+</section>
+<footer>Data: Oxford-IIIT Pet (Parkhi et al., CC BY-SA 4.0) · CatMeows (Ludovico et al., 2021). Photos and meows shown here come from the held-out test data. Font: Allo by Josh Puckett (OFL).</footer>
+
+<script src="ort/ort.wasm.min.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pct = (v) => Math.round(v * 100) + '%';
+let photos, meows, session, CLASSES, RES, TH;
+
+function say(msg) {
+  const li = document.createElement('li');
+  const d = new Date();
+  li.innerHTML = `<time>${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</time>${esc(msg)}`;
+  $('log').prepend(li);
+}
+
+function bars(el, names, probs, n) {
+  const order = probs.map((p, i) => [p, i]).sort((a, b) => b[0] - a[0]).slice(0, n);
+  el.innerHTML = order.map(([p, i], k) =>
+    `<div class="bar ${k === 0 ? 'top' : ''}"><span>${esc(names[i])}</span><i><b data-w="${p}"></b></i><span>${pct(p)}</span></div>`).join('');
+  requestAnimationFrame(() => el.querySelectorAll('b').forEach((b) => (b.style.width = (b.dataset.w * 100) + '%')));
+}
+
+// ---------- smart cat flap ----------
+async function classify(img) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 160;
+  const g = c.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(img, 0, 0, 160, 160);   // squash to 160x160, same as the training resize
+  const px = g.getImageData(0, 0, 160, 160).data;
+  const x = new Float32Array(160 * 160 * 3);
+  for (let i = 0, j = 0; i < px.length; i += 4) { x[j++] = px[i]; x[j++] = px[i + 1]; x[j++] = px[i + 2]; }
+  const out = await session.run({ image: new ort.Tensor('float32', x, [1, 160, 160, 3]) });
+  return Array.from(Object.values(out)[0].data);
+}
+
+async function visit(src, label) {
+  const door = $('door'), v = $('verdict');
+  v.className = 'verdict';
+  $('frame').src = src;
+  await $('frame').decode().catch(() => {});
+  if (!session) { v.className = 'verdict no show'; v.textContent = 'Model still loading…'; return; }
+  door.classList.add('busy');
+  const [probs] = await Promise.all([classify($('frame')), new Promise((r) => setTimeout(r, 650))]);
+  door.classList.remove('busy');
+  const r = CLASSES.indexOf(RES), top = probs.indexOf(Math.max(...probs));
+  const ok = probs[r] >= TH;
+  const who = top === r ? 'Pearl' : CLASSES[top] === 'dog' ? 'a dog' : `a visiting ${CLASSES[top]}`;
+  v.className = `verdict show ${ok ? 'ok' : 'no'}`;
+  v.innerHTML = ok ? `Welcome home, Pearl<small>${pct(probs[r])} sure it's her · flap open</small>`
+                   : `Flap stays shut<small>looks like ${esc(who)} · ${pct(probs[r])} Pearl</small>`;
+  bars($('cvbars'), CLASSES.map((c) => (c === RES ? 'Pearl (Ragdoll)' : c)), probs, 4);
+  say(ok ? 'Pearl is at the door. Opening the cat flap.' : `Someone's at the cat flap: ${who}. Keeping it shut.`);
+  if (label && label !== (top === r ? RES : CLASSES[top])) say(`(That one was actually a ${label === RES ? 'Ragdoll' : label}. I got it wrong.)`);
+}
+
+function buildStrip() {
+  $('strip').innerHTML = photos.photos.map((p, i) =>
+    `<button aria-pressed="false" data-i="${i}" aria-label="Visitor ${i + 1}"><img src="${esc(p.file)}" alt="" loading="lazy"></button>`).join('')
+    + `<label>upload<input type="file" accept="image/*" hidden id="up"></label>`;
+  $('strip').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    $('strip').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    const p = photos.photos[+b.dataset.i];
+    visit(p.file, p.true);
+  });
+  $('up').addEventListener('change', (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    $('strip').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', false));
+    visit(URL.createObjectURL(f));
+  });
+}
+
+// ---------- meow translator ----------
+const MEANING = { brushing: 'being brushed', hungry: 'hungry', alone: 'alone somewhere strange' };
+const ACTION = { brushing: 'Logging a grooming session.', hungry: 'Starting the feeder.', alone: 'Turning on the lamp and soft music for her.' };
+let audio;
+function buildClips() {
+  const C = meows.classes;
+  $('clips').innerHTML = meows.clips.map((m, i) => {
+    const pred = C[m.probs.indexOf(Math.max(...m.probs))];
+    return `<button class="clip" data-i="${i}" aria-pressed="false"><span class="play" aria-hidden="true">▶</span>
+      <span class="t">Cat ${esc(m.cat)}<small>recorded while ${esc(MEANING[m.true])}</small></span>
+      <span class="tag ${pred === m.true ? 'hit' : 'miss'}">${pred === m.true ? 'right' : 'missed'}</span></button>`;
+  }).join('');
+  $('clips').addEventListener('click', (e) => {
+    const b = e.target.closest('.clip'); if (!b) return;
+    $('clips').querySelectorAll('.clip').forEach((x) => { x.setAttribute('aria-pressed', x === b); x.querySelector('.play').textContent = '▶'; });
+    const m = meows.clips[+b.dataset.i];
+    try { audio?.pause(); audio = new Audio(m.file); audio.play().catch(() => {}); b.querySelector('.play').textContent = '♪'; audio.onended = () => (b.querySelector('.play').textContent = '▶'); } catch {}
+    bars($('dlbars'), C.map((c) => MEANING[c]), m.probs, 3);
+    const pred = C[m.probs.indexOf(Math.max(...m.probs))];
+    say(`Cat ${m.cat} sounds ${MEANING[pred]} (${pct(Math.max(...m.probs))}). ${ACTION[pred]}`);
+  });
+}
+
+// ---------- boot ----------
+(async () => {
+  [photos, meows] = await Promise.all([fetch('photos.json').then((r) => r.json()), fetch('meows.json').then((r) => r.json())]);
+  CLASSES = photos.classes; RES = photos.resident; TH = photos.threshold;
+  buildStrip(); buildClips();
+  $('frame').src = photos.photos[0].file;
+  say('Hi! I can see the cat flap and hear meows now. Pick a visitor or a meow.');
+  try {
+    ort.env.wasm.wasmPaths = new URL('ort/', location.href).href;
+    ort.env.wasm.numThreads = 1;
+    // the ONNX model ships base64-encoded in a JSON file
+    const m = await fetch('model/smart_cat_flap.onnx.json').then((r) => r.json());
+    const bin = atob(m.data), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    session = await ort.InferenceSession.create(bytes, { executionProviders: ['wasm'] });
+    say('Door camera model loaded.');
+    $('strip').querySelector('button').click();
+  } catch (err) {
+    say("I couldn't load the door camera model in this browser.");
+    console.log(err);
+  }
+})();
+}
+</script>
+</body>
+</html>

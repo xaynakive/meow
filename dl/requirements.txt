@@ -1,0 +1,7 @@
+tensorflow-cpu==2.22.*
+tf_keras
+librosa>=0.10
+soundfile
+scikit-learn>=1.5
+matplotlib
+numpy

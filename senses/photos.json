@@ -1,0 +1,69 @@
+{
+ "classes": [
+  "Abyssinian",
+  "Bengal",
+  "Birman",
+  "Bombay",
+  "British Shorthair",
+  "Egyptian Mau",
+  "Maine Coon",
+  "Persian",
+  "Ragdoll",
+  "Russian Blue",
+  "Siamese",
+  "Sphynx",
+  "dog"
+ ],
+ "resident": "Ragdoll",
+ "threshold": 0.6,
+ "photos": [
+  {
+   "file": "photos/cat_00.jpg",
+   "true": "Ragdoll"
+  },
+  {
+   "file": "photos/cat_01.jpg",
+   "true": "Ragdoll"
+  },
+  {
+   "file": "photos/cat_02.jpg",
+   "true": "Ragdoll"
+  },
+  {
+   "file": "photos/cat_03.jpg",
+   "true": "Ragdoll"
+  },
+  {
+   "file": "photos/cat_04.jpg",
+   "true": "Bombay"
+  },
+  {
+   "file": "photos/cat_05.jpg",
+   "true": "Abyssinian"
+  },
+  {
+   "file": "photos/cat_06.jpg",
+   "true": "Maine Coon"
+  },
+  {
+   "file": "photos/cat_07.jpg",
+   "true": "Birman"
+  },
+  {
+   "file": "photos/cat_08.jpg",
+   "true": "Persian"
+  },
+  {
+   "file": "photos/cat_09.jpg",
+   "true": "Siamese"
+  },
+  {
+   "file": "photos/cat_10.jpg",
+   "true": "dog"
+  },
+  {
+   "file": "photos/cat_11.jpg",
+   "true": "dog"
+  }
+ ]
+}
