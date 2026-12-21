@@ -22,6 +22,6 @@ Pipeline: resize + CLAHE → Haar cascade cat-face detection → MobileNetV2 tra
 - `make_gradcam_figure.py`: Grad-CAM figure
 - `models/haarcascade_frontalcatface_extended.xml`: OpenCV cat face detector (by Joseph Howse)
 - `outputs/`: the figures and numbers used in the report (screenshots of the outputs)
-- The live demo that runs the exported ONNX model in the browser is in [`../senses`](../senses)
+- The live demo that runs the exported ONNX model in the browser lives in the smart home: [`../lake`](../lake) (Ocean OS → Senses)
 
 Data: Oxford-IIIT Pet (Parkhi et al., 2012), CC BY-SA 4.0.

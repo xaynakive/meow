@@ -21,6 +21,7 @@ export function ruleBrain(raw) {
   const on = has(' on', 'turn on', 'switch on', 'lights up') && !has(' off');
   const off = has(' off', 'turn off', 'switch off', 'kill the');
   const acts = [];
+  if (has('cat flap', 'catflap', 'meow', 'senses', 'pearl at')) return { reply: 'opening my senses ♡ the cat flap camera and the meow translator.', actions: [{ device: 'senses', value: 'open' }] };
   if (has('porch')) { const v = off ? false : on ? true : !state.porch; return { reply: v ? 'porch light on ✧' : 'porch light off.', actions: [{ device: 'porch', value: v }] }; }
   if (has('vacuum', 'clean the house', 'hoover')) { const v = !has('stop', 'dock', 'home'); return { reply: v ? 'vacuum is on its way ✧' : 'sending the vacuum home.', actions: [{ device: 'vacuum', value: v }] }; }
   if (has('dish')) return { reply: 'dishwasher on, eco cycle.', actions: [{ device: 'dishwasher', value: true }] };
@@ -91,6 +92,7 @@ const DEVICES = {
   vacuum: (v) => typeof v === 'boolean' ? v : null,
   dishwasher: (v) => typeof v === 'boolean' ? v : null,
   sprinkler: (v) => typeof v === 'boolean' ? v : null,
+  senses: (v) => (v === 'open' ? v : null),
   camera: (v) => ['porch', 'living', 'kitchen', 'bedroom', 'utility', 'lake'].includes(v) ? v : null,
 };
 let extraContext = () => ({});
@@ -130,6 +132,7 @@ Actions you can take (only when asked or clearly implied; several at once is fin
 - {"device":"vacuum","value":true|false}   (robot vacuum: true = clean the house, false = go back to its dock)
 - {"device":"dishwasher","value":true|false}
 - {"device":"sprinkler","value":true|false}   (garden sprinklers)
+- {"device":"senses","value":"open"}   (opens Pearl's senses: the smart cat flap camera and the meow translator)
 - {"device":"camera","value":"porch"|"living"|"kitchen"|"bedroom"|"utility"|"lake"}   (shows that house cam in Ocean OS; use it when she asks to see something)
 If she asks about the house (or who came by, or what happened), answer from the state and recent_activity above. If she chats about anything else, answer kindly and in character, with no actions. Never invent devices.
 

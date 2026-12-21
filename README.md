@@ -16,28 +16,29 @@ You live in a little cottage on a lake at sunset with **Ocean**, your smart robo
 
 | Folder | What it is | Course |
 |---|---|---|
-| [`lake/`](lake) | The 3D smart home: Ocean OS, the voice assistant, automations, house cams, ESP32 over MQTT (Wokwi) | Internet of Things |
+| [`lake/`](lake) | **The whole thing, one link:** the 3D smart home with Ocean OS, the voice assistant, automations, house cams and ESP32 over MQTT (Wokwi). Its **Senses** tab holds the cat flap camera and the meow translator | IoT + CV + DL |
 | [`cv/`](cv) | **Smart cat flap:** a door camera that recognises Pearl and only lets her in | Computer Vision |
 | [`dl/`](dl) | **Meow translator:** a CNN that listens to a meow and guesses if the cat is hungry, alone or being brushed | Deep Learning |
-| [`senses/`](senses) | **Pearl's senses:** both models running live in the browser | CV + DL demo |
+| [`lake/senses/`](lake/senses) | The models' files (ONNX cat flap, meows, photos), plus a standalone page for both | CV + DL demo |
 
 ## Try it
 
 No build step for the web parts. Serve a folder with any static server:
 
 ```
-cd lake && python3 -m http.server 8000     # the smart home
-cd senses && python3 -m http.server 8000   # the cat flap + meow translator demo
+cd lake && python3 -m http.server 8000   # then open http://localhost:8000
 ```
 
-On GitHub Pages they live at `xaynakive.github.io/meow/lake/` and `xaynakive.github.io/meow/senses/`.
+Tap **Ocean OS**, then the **Senses** tab (or ask Ocean to "check the cat flap"). Pick a visitor or snap a photo of any cat and the flap decides on your device. Play a meow and Ocean acts on it for real: a hungry meow runs the ESP32 feeder over MQTT, a lonely one turns on the lamp and music.
+
+On GitHub Pages it lives at `xaynakive.github.io/meow/lake/`.
 
 ## How it fits together
 
 ```
-camera ─► cat face detection ─► "is it Pearl?" ─► cat flap opens
+cat flap camera ─► MobileNetV2 CNN ─► "is it Pearl?" ─► cat flap opens
                                                        │
-mic ────► mel spectrogram ─► CNN ─► hungry / alone / brushing
+mic ─────────────► mel spectrogram ─► CNN ─► hungry / alone / brushing
                                                        │
                                                        ▼
                          Ocean ─► MQTT ─► ESP32 (lights, heater, AC, feeder)

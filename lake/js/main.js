@@ -397,6 +397,7 @@ oceanAI = createOcean({
     else if (a.device === 'radio') oceanDo('radio', a.value);
     else if (a.device === 'next') audio.nextTrack();
     else if (['door', 'porch', 'vacuum', 'dishwasher', 'sprinkler'].includes(a.device)) { command(a.device, a.value); game?.event({ type: 'cmd', device: a.device, value: a.value }); }
+    else if (a.device === 'senses') { if (mode === 'hub') hub.open('senses'); else { if (mode === 'phone') closePhone(); if (mode === 'os') closeOS(); openHub('senses'); } }
     else if (a.device === 'camera') { if (mode === 'play' || mode === 'phone') openHub(); hub?.showCam(a.value); }
     else if (a.device === 'open') { if (a.value === 'home' || portrait()) { if (mode === 'play') openPhone('home'); } else if (mode === 'play') openOS('laptop', a.value); else os.openApp(a.value); }
   },

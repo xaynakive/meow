@@ -1,6 +1,6 @@
 # Pearl's senses
 
-The eyes and ears of meow home, running entirely in your browser.
+The eyes and ears of meow home. In the full house they live in Ocean OS's **Senses** tab; this folder also works as a standalone page.
 
 - **Cat flap (eyes):** pick a visitor photo or upload your own. The smart cat flap model (MobileNetV2, exported to ONNX) decides on your device whether it's Pearl, and only opens the flap for her.
 - **Meows (ears):** tap a meow to hear it. Ocean guesses whether the cat is hungry, alone or being brushed, and says what she'd do about it.
@@ -8,7 +8,7 @@ The eyes and ears of meow home, running entirely in your browser.
 ## Run it
 
 ```
-cd senses && python3 -m http.server 8000   # then open http://localhost:8000
+cd lake/senses && python3 -m http.server 8000   # then open http://localhost:8000
 ```
 
 ## Inside

@@ -1,7 +1,7 @@
 # meow home
 
 **A cozy 3D smart home in a cottage on a Swiss lake, ruled by a cat.**
-IoT semester project · lives at meow.luvr.io · the cat's eyes and ears are in [`../senses`](../senses)
+IoT semester project · lives at meow.luvr.io · with eyes and ears: a smart cat flap (CV) and a meow translator (DL)
 
 You're Xayna, living in a little cottage on a lake at sunset with Ocean, your smart robot hamster, and Pearl, a fluffy white cat. Walk the garden, step inside, and the roof lifts off like a dollhouse: an open kitchen, a sofa under tall windows looking at the Alps, and a studio with a coding desk. The cottage is a working smart home. Lamps, fairy lights, heater, AC and the cat feeder switch from the room itself, from **Ocean OS** (live house cams, every device, automations and Ocean's chat in one window), from your phone, or by asking **Ocean**. Every switch goes over MQTT to an ESP32 in Wokwi.
 
@@ -95,6 +95,7 @@ lake/
   js/cat.js         Pearl the cat: behaviour (rename her in CAT_NAME)
   js/chars3d.js     Xayna, Ocean and the cat's 3D models
   js/hub.js         Ocean OS: cams, devices, automations, insights
+  js/senses.js      the cat flap (ONNX in the browser) + the meow translator
   js/smart.js       vacuum, smart lock, porch light, sprinklers, mail, automations
   js/quest.js       memory fragments and Ocean's daily requests
   js/apartment.js   kitchen, coding setup, wall tablet, neon, cat furniture
@@ -114,9 +115,9 @@ lake/
 
 - **Eyes:** a smart cat flap that recognises Pearl at the door (MobileNetV2, 86% on unseen photos). Code in [`../cv`](../cv).
 - **Ears:** a meow translator that guesses whether a cat is hungry, alone or being brushed. Code in [`../dl`](../dl).
-- Both run live in the browser in [`../senses`](../senses).
+- Both live in Ocean OS's **Senses** tab (`js/senses.js`, files in `senses/`). Ask Ocean to "check the cat flap" to open it. A hungry meow sends `cmd/feed` to the ESP32, a lonely one turns on the lamp and the record player, and every cat flap decision lands in Ocean's chat and the activity feed.
 
 ## Next
 
-- Wire the cat flap and the meow translator into Ocean OS here, so a "hungry" meow sends `cmd/feed`.
+- A real camera and microphone feed, so the house listens and watches on its own.
 - More rooms (garden shed), day/night ambient sounds.

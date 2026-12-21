@@ -2,6 +2,7 @@
 // the activity feed and the raw ESP32 / MQTT log, in one glass window.
 import { state, onChange, TIMES, TIME_LABEL, outsideTemp } from './state.js';
 import { getLog, onLog } from './link.js';
+import { createSenses } from './senses.js';
 
 const P = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 export const ICON = {
@@ -68,12 +69,13 @@ export function createHub({ root, smart, ocean, command, setRadio, setTime, trac
       <div class="auto-list"></div>
     </section>
     <section class="hub-side glass">
-      <nav class="side-tabs"><button data-side="ocean" class="on">Ocean</button><button data-side="feed">Activity <i class="feed-dot"></i></button><button data-side="log">ESP32 log</button></nav>
+      <nav class="side-tabs"><button data-side="ocean" class="on">Ocean</button><button data-side="senses">Senses</button><button data-side="feed">Activity <i class="feed-dot"></i></button><button data-side="log">ESP32</button></nav>
       <div class="side-ocean">
         <div class="oc-log"></div>
-        <div class="oc-chips"><button>goodnight</button><button>I'm freezing</button><button>start the vacuum</button><button>who's at the door?</button><button>lock up</button><button>water the garden</button></div>
+        <div class="oc-chips"><button>goodnight</button><button>I'm freezing</button><button>start the vacuum</button><button>who's at the door?</button><button>check the cat flap</button><button>lock up</button><button>water the garden</button></div>
         <form class="oc-input"><input placeholder="talk to Ocean…" autocomplete="off" enterkeyhint="send"><button type="button" class="oc-mic" aria-label="speak">${ICON.mic}</button><button class="oc-send" aria-label="send">${ICON.send}</button></form>
       </div>
+      <div class="side-senses" hidden></div>
       <div class="side-feed" hidden></div>
       <div class="side-log" hidden></div>
     </section>
@@ -86,6 +88,9 @@ export function createHub({ root, smart, ocean, command, setRadio, setTime, trac
   function showCam(k) { smart.setCam(k); root.querySelectorAll('.cam-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.cam === k)); $('.cam-name').textContent = smart.CAMS[k].label; view.classList.add('switch'); setTimeout(() => view.classList.remove('switch'), 260); }
   showCam(smart.cam);
 
+  // ---------------- senses: the cat flap (CV) and the meow translator (DL)
+  let senses;
+
   // ---------------- devices
   const DEV = [
     { id: 'lamp', name: 'Lights', icon: 'bulb', esp: true, on: () => state.lamp, sub: () => (state.lamp ? 'on · 3 rooms' : 'off'), tap: () => command('lamp', !state.lamp) },
@@ -95,6 +100,7 @@ export function createHub({ root, smart, ocean, command, setRadio, setTime, trac
     { id: 'climate', name: 'Climate', icon: 'temp', esp: true, wide: true, on: () => state.mode !== 'off', sub: () => `${state.roomTemp.toFixed(1)}° now · ${state.mode} → ${state.target.toFixed(1)}°${state.heating ? ' · heating' : state.cooling ? ' · cooling' : ''}`, tap: () => command('mode', { off: 'heat', heat: 'cool', cool: 'auto', auto: 'off' }[state.mode]), extra: () => '<span class="dev-step"><b data-t="-0.5">−</b><b data-t="0.5">+</b></span>' },
     { id: 'vacuum', name: 'Robot vacuum', icon: 'vac', on: () => state.vacuum !== 'docked', sub: () => (state.vacuum === 'cleaning' ? `${smart.vacuumInfo.room ?? 'starting'} · ${smart.vacuumInfo.pct}%` : state.vacuum === 'returning' ? 'heading home' : 'docked · charged'), tap: () => command('vacuum', state.vacuum !== 'cleaning'), bar: () => (state.vacuum === 'cleaning' ? smart.vacuumInfo.pct : null) },
     { id: 'dish', name: 'Dishwasher', icon: 'dish', on: () => state.dish === 'washing', sub: () => (state.dish === 'washing' ? `washing · ${smart.dishInfo.left}s left` : state.dish === 'done' ? 'clean ✧ ready to unload' : 'ready'), tap: () => command('dishwasher', state.dish !== 'washing'), bar: () => (state.dish === 'washing' ? smart.dishInfo.pct : null) },
+    { id: 'flap', name: 'Cat flap', icon: () => (senses.flap.open ? 'unlock' : 'lock'), on: () => senses.flap.open, sub: () => (senses.flap.open ? 'open for Pearl' : senses.flap.last ? `shut · last: ${senses.flap.last}` : 'shut · only opens for Pearl'), tap: () => sideTab('senses') },
     { id: 'feed', name: 'Pearl\'s feeder', icon: 'bowl', esp: true, on: () => state.hunger > 60, sub: () => `Pearl ${Math.round(state.hunger)}% full`, tap: () => command('feed', 1), bar: () => Math.round(state.hunger) },
     { id: 'sprinkler', name: 'Sprinklers', icon: 'drop', on: () => state.sprinkler, sub: () => (state.sprinkler ? 'watering the garden' : 'off'), tap: () => command('sprinkler', !state.sprinkler) },
     { id: 'radio', name: 'Record player', icon: 'note', on: () => state.radio, sub: () => (state.radio ? trackName() : 'off'), tap: () => setRadio(!state.radio) },
@@ -207,7 +213,7 @@ export function createHub({ root, smart, ocean, command, setRadio, setTime, trac
   onLog((e) => { if (open && side === 'log') { logEl.insertAdjacentHTML('beforeend', logRow(e)); logEl.scrollTop = logEl.scrollHeight; } });
 
   let side = 'ocean';
-  function sideTab(n) { side = n; root.querySelectorAll('.side-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.side === n)); $('.side-ocean').hidden = n !== 'ocean'; $('.side-feed').hidden = n !== 'feed'; logEl.hidden = n !== 'log'; if (n === 'log') renderLog(); if (n === 'feed') { renderFeed(); $('.feed-dot').classList.remove('on'); } }
+  function sideTab(n) { side = n; root.querySelectorAll('.side-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.side === n)); $('.side-ocean').hidden = n !== 'ocean'; $('.side-feed').hidden = n !== 'feed'; $('.side-senses').hidden = n !== 'senses'; if (n === 'senses') senses.load(); logEl.hidden = n !== 'log'; if (n === 'log') renderLog(); if (n === 'feed') { renderFeed(); $('.feed-dot').classList.remove('on'); } }
 
   // ---------------- time of day + play a day
   let playing = null;
@@ -259,6 +265,8 @@ export function createHub({ root, smart, ocean, command, setRadio, setTime, trac
   const toasts = document.createElement('div'); toasts.className = 'hub-toasts'; root.append(toasts);
   function toastIn(f) { const el = document.createElement('div'); el.className = 'hub-toast'; el.innerHTML = `<span>${ICON[f.icon] || ICON.bolt}</span>${esc(f.text)}`; toasts.prepend(el); setTimeout(() => el.classList.add('out'), 3200); setTimeout(() => el.remove(), 3700); }
 
+  senses = createSenses({ root: $('.side-senses'), command, setRadio, notify: (n) => notify(n), message: (m) => message(m), speak: (t) => ocean.speak?.(t), sfx });
+
   function message(m) { msgs.push(m); if (msgs.length > 60) msgs.shift(); if (m.from === 'ocean') thinking = false; renderChat(); }
 
   // ---------------- live bits
@@ -282,7 +290,7 @@ export function createHub({ root, smart, ocean, command, setRadio, setTime, trac
     open(which) {
       open = true; root.classList.remove('hidden'); requestAnimationFrame(() => root.classList.add('on'));
       renderDevices(); renderDay(); renderAutos(); renderChat(); renderInsights();
-      if (which === 'chat') sideTab('ocean'); else if (which === 'log') sideTab('log'); else if (which === 'feed') sideTab('feed');
+      if (which === 'chat') sideTab('ocean'); else if (which === 'log') sideTab('log'); else if (which === 'feed') sideTab('feed'); else if (which === 'senses') { sideTab('senses'); if (matchMedia('(max-aspect-ratio: 4/5)').matches) setTimeout(() => $('.hub-side').scrollIntoView({ behavior: 'smooth' }), 450); }
     },
     close() { open = false; root.classList.remove('on'); setTimeout(() => { if (!open) root.classList.add('hidden'); }, 420); },
     get isOpen() { return open; },
